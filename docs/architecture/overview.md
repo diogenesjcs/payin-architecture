@@ -127,7 +127,7 @@ Visão dinâmica interativa: [deliveryFlow](https://diogenesjcs.github.io/payin-
 
 ```mermaid
 flowchart LR
-    mr["Merge request"] --> lint["lint"] --> unit["unit"] --> it["integração<br/>Testcontainers"] --> ct["contrato<br/>Pact"] --> sq["quality gate<br/>Sonar"]
+    spec["specs/NNN<br/>Spec Kit até Converged"] --> mr["Merge request"] --> sc["spec-check"] --> lint["lint"] --> unit["unit"] --> it["integração<br/>Testcontainers"] --> ct["contrato<br/>Pact"] --> sq["quality gate<br/>Sonar"]
     sq --> img["imagem<br/>Jib / ko"] --> scan["scan + SBOM<br/>Trivy"] --> push["registry"]
     push --> bump["bump tag<br/>repo gitops (dev)"] --> argo["Argo CD sync"] --> smoke["smoke test"]
     smoke --> promo{"promover<br/>hml?"} --> load["teste de carga k6<br/>thresholds p99/erros"]

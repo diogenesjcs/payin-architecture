@@ -185,10 +185,13 @@ views {
   }
 
   dynamic view deliveryFlow {
-    title 'Fluxo: do merge request ao ambiente'
-    description 'CI no GitLab, GitOps com Argo CD e promoção da mesma imagem'
+    title 'Fluxo: da spec ao ambiente'
+    description 'Spec Kit, CI no GitLab, GitOps com Argo CD e promoção da mesma imagem'
 
+    engineer -> eng.specKit 'specify → clarify → plan → checklist → tasks → analyze'
+    engineer -> eng.specKit 'implement ⇄ converge até Converged'
     engineer -> eng.gitlab 'abre merge request (specs/NNN)'
+    eng.gitlab -> eng.runner 'spec-check (sem LLM)'
     eng.gitlab -> eng.runner 'lint, testes, Testcontainers'
     eng.runner -> eng.pactBroker 'verifica contratos'
     eng.runner -> eng.sonarqube 'quality gate'

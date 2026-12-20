@@ -52,3 +52,8 @@
 | **Tail sampling** | Decisão de amostragem de traces tomada após o trace completo (ex.: manter todos os erros) |
 | **SLO / burn rate** | Objetivo de nível de serviço / velocidade com que o orçamento de erro está sendo consumido |
 | **Constituição (SDD)** | Conjunto de princípios inegociáveis que guia especificações e código gerado |
+| **Spec Kit** | Toolkit aberto de SDD: CLI `specify` e comandos/skills no agente de código para cada fase |
+| **Preset (Spec Kit)** | Camada versionada que altera templates e comandos para impor padrões de uma organização |
+| **Portão de qualidade (SDD)** | Etapa que precisa ser concluída antes de avançar: clarify, checklist, analyze, converge |
+| **Converge** | Comparação do código com spec, plano e tarefas que só acrescenta tarefas pendentes, até "Converged" |
+| **Flow-forward** | Modelo em que specs entregues são imutáveis e mudanças geram novas specs que substituem ou estendem as anteriores |

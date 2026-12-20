@@ -30,7 +30,8 @@ payin/
 ├── platform/
 │   ├── infra               # compose, kind, OpenTofu, Taskfile
 │   ├── gitops              # apps do Argo CD, values por ambiente, dashboards, alertas
-│   ├── ci-templates        # jobs reutilizáveis (include:)
+│   ├── ci-templates        # jobs reutilizáveis (include:), inclusive spec-check
+│   ├── speckit-payin       # preset payin-base do Spec Kit (ADR-0034)
 │   └── charts              # chart base service-base
 ├── contracts/
 │   ├── events              # schemas Avro

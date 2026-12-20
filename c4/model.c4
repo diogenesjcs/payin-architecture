@@ -141,6 +141,11 @@ model {
   eng = system 'Plataforma de engenharia' {
     description 'SCM, CI/CD, identidade, segredos e qualidade'
 
+    specKit = tool 'GitHub Spec Kit' {
+      technology 'specify CLI · skills no Claude Code · preset payin-base'
+      description 'SDD: constituição, spec, clarify, plano, checklist, tarefas, analyze, implement e converge'
+    }
+
     gitlab = tool 'GitLab CE' {
       technology 'Repos · CI · Container/Package Registry'
       description 'Fonte da verdade do código e das pipelines'
@@ -279,6 +284,9 @@ model {
   eng.externalSecrets -> payin 'injeta Secrets'
 
   // ── Relacionamentos: entrega ───────────────────────────────────────────────
+  engineer -> eng.specKit 'especifica e implementa features (portões obrigatórios)'
+  eng.specKit -> eng.gitlab 'specs versionadas em specs/NNN; preset fixado por tag'
+  eng.runner -> eng.gitlab 'spec-check: spec, clarify, checklists, tarefas, converge'
   engineer -> eng.gitlab 'merge requests' {
     technology 'Git · SSO'
   }

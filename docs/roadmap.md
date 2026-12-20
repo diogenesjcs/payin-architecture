@@ -12,7 +12,8 @@ flowchart LR
 
 - Distro Ubuntu 24.04 no WSL2; `.wslconfig` com 24 GB e swap.
 - Ferramentas versionadas: kind, kubectl, helm, k9s, task, OpenTofu, mkcert, JDK 25, Go, Gradle, k6, cliente do cofre.
-- `task doctor`: valida versões, memória disponível, portas livres e acesso ao Docker.
+- SDD: Python 3.11+, `uv`, Spec Kit (`specify-cli` v1.5.1) e Claude Code (ADR-0034).
+- `task doctor`: valida versões (inclusive `specify version`), memória disponível, portas livres e acesso ao Docker.
 
 **Pronto quando:** `task doctor` passa em uma máquina limpa seguindo só o README.
 
@@ -56,14 +57,15 @@ flowchart LR
 **Pronto quando:** logs de qualquer pod pesquisáveis; um serviço de teste instrumentado aparece no mapa de serviços com trace → logs correlacionados; alerta de teste chega ao e-mail local; um painel de exemplo no Grafana é provisionado a partir do Git e mostra a anotação de um deploy.
 
 ## F5 — Golden path
-**Repositórios:** `platform/ci-templates`, `platform/charts`, `libs/kotlin-commons`, serviços *hello* · ADRs 0020, 0022–0024, 0027, 0029
+**Repositórios:** `platform/ci-templates`, `platform/charts`, `platform/speckit-payin`, `libs/kotlin-commons`, serviços *hello* · ADRs 0020, 0022–0024, 0027, 0029, 0034
 
-- Templates de CI (lint, testes, Sonar, build Jib/ko, scan, SBOM, bump gitops, smoke).
+- Preset `payin-base` do Spec Kit v1.0.0: constituição base, seções obrigatórias de spec e plano, foco de checklist em pagamentos.
+- Templates de CI (`spec-check`, lint, testes, Sonar, build Jib/ko, scan, SBOM, bump gitops, smoke).
 - Chart `service-base`.
 - `kotlin-commons` v0.1 publicada no Package Registry.
-- `hello-kotlin` e `hello-go`: do MR ao hml usando apenas os templates, com OAuth2 e OTel.
+- `hello-kotlin` e `hello-go`: inicializados com Spec Kit e preset; primeira feature passa por todos os portões até `Converged`; do MR ao hml usando apenas os templates, com OAuth2 e OTel.
 
-**Pronto quando:** um serviço novo vai do `git init` ao hml em < 30 min reutilizando só templates, chart base e lib.
+**Pronto quando:** um serviço novo vai do `git init` ao hml em < 30 min reutilizando só templates, chart base, lib e preset; o `spec-check` reprova um MR sem spec, com ambiguidade aberta ou com checklist não aprovado.
 
 ## F6 — Qualidade contínua
 **Repositórios:** `platform/infra`, `quality/load-tests` · ADRs 0024–0026
@@ -79,6 +81,7 @@ flowchart LR
 
 | # | Feature | Serviço(s) | Destaques |
 |---|---|---|---|
+| — | *Cada feature abaixo é uma pasta `specs/NNN-*` no repositório do serviço, seguindo o [processo SDD](sdd-process.md)* | | |
 | 7.0 | Event store e Decider | kotlin-commons | Append com versão esperada, leitura de stream, subscriptions com visibilidade por transação, checkpoints, upcasters; testes de concorrência |
 | 7.1 | Cobrança Pix com idempotência | orchestrator | Agregado com event sourcing (decide/evolve), `Idempotency-Key`, reidratação por id |
 | 7.2 | Simulador de PSP e recepção de webhooks | simulator, gateway | HMAC, deduplicação, falhas injetáveis |
@@ -101,8 +104,9 @@ flowchart LR
 - Service mesh (reavaliar ADR-0030).
 - Assinatura de imagens (cosign) e política de admissão (verificação de assinatura).
 - Credenciais dinâmicas de banco via cofre.
-- Bot de atualização de dependências (Renovate).
+- Bot de atualização de dependências (Renovate), inclusive versão do Spec Kit e do preset.
 - Visualização por eBPF como complemento à observabilidade.
+- SDD: avaliar workflows do Spec Kit com revisão automatizada e o modelo de specs vivas (living spec / OpenSpec) para evolução dos serviços (ADR-0034).
 - Torre de controle própria: app web que anima o modelo C4 com eventos ao vivo (alternativa ao mapa do Grafana, ADR-0033).
 - Ambiente `payin-prd` simulado com aprovação por grupo distinto.
 

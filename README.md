@@ -4,7 +4,7 @@ Laboratório de uma **plataforma de recebimentos (pay-in)**: Pix dinâmico, cart
 
 Este repositório reúne as **decisões arquiteturais** e o **plano de construção**. O código de cada serviço e da plataforma fica em repositórios próprios, que serão criados conforme o [roadmap](docs/roadmap.md).
 
-> O projeto é desenvolvido com **Spec-Driven Development (SDD)**: cada mudança relevante nasce como especificação versionada (constituição → spec → plano → tarefas) antes de virar código. Veja a [ADR-0002](docs/adr/0002-spec-driven-development.md) e o [processo](docs/sdd-process.md).
+> O projeto é desenvolvido com **Spec-Driven Development (SDD)**: cada mudança relevante nasce como especificação versionada (constituição → spec → plano → tarefas) antes de virar código, usando o **GitHub Spec Kit** com portões obrigatórios. Veja a [ADR-0034](docs/adr/0034-sdd-com-github-spec-kit.md) e o [processo](docs/sdd-process.md).
 
 ## Diagramas
 
@@ -37,7 +37,7 @@ Para editar localmente: `npm install` e `npm run c4:dev` (pré-visualização co
 | [Registro de decisões (ADRs)](docs/adr/README.md) | Cada decisão com contexto, opções avaliadas, prós e contras e consequências |
 | [Métricas de negócio](docs/business-metrics.md) | Catálogo de indicadores: definição exata, métrica de alerta, dimensões e alertas |
 | [Roadmap](docs/roadmap.md) | Fases de construção, critérios de pronto e orçamento de recursos |
-| [Processo SDD](docs/sdd-process.md) | Como especificações guiam o desenvolvimento assistido por LLM |
+| [Processo SDD](docs/sdd-process.md) | Passo a passo com GitHub Spec Kit: instalação, portões, preset, CI e defeitos |
 | [Glossário](docs/glossary.md) | Termos de pagamentos e de plataforma |
 
 ## Stack em uma página
@@ -58,6 +58,7 @@ Para editar localmente: `npm install` e `npm run c4:dev` (pré-visualização co
 | Visão de negócio | Grafana OSS sobre a projeção `business_metrics`: mapa do fluxo, funil e KPIs em tempo real e histórico |
 | Qualidade | detekt, ktlint, golangci-lint, SonarQube CE, Trivy, Gitleaks, SBOM |
 | Testes | JUnit 5/Kotest, Testcontainers, Pact, k6 |
+| Processo | SDD com GitHub Spec Kit (Claude Code), preset da organização e `spec-check` no CI |
 | IaC | OpenTofu + Taskfile |
 
 ## Princípios

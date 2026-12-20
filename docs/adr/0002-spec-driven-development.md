@@ -1,8 +1,10 @@
 # ADR-0002: Desenvolvimento orientado a especificação (SDD)
 
-- **Status:** Aceita
+- **Status:** Aceita · ferramenta definida na [ADR-0034](0034-sdd-com-github-spec-kit.md)
 - **Data:** 2026-12-20
-- **Relacionadas:** ADR-0001
+- **Relacionadas:** ADR-0001, ADR-0034
+
+> **Nota (2026-12-20):** a [ADR-0034](0034-sdd-com-github-spec-kit.md) troca o "estilo Spec Kit" pela adoção da ferramenta GitHub Spec Kit (v1.5.1), com preset da organização, portões obrigatórios (`clarify`, `checklist`, `analyze`, `converge`), specs imutáveis após a entrega (flow-forward) e verificação no CI. A decisão de adotar SDD continua válida.
 
 ## Contexto e problema
 
