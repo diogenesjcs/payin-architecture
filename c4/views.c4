@@ -1,0 +1,147 @@
+views {
+
+  view index {
+    title 'Contexto do sistema'
+    description 'Pessoas e sistemas que interagem com a Plataforma Pay-in (C4 nível 1)'
+    include
+      merchant,
+      engineer,
+      payin,
+      eng,
+      obs,
+      psp,
+      acquirerA,
+      acquirerB,
+      publicMirror
+    autoLayout TopBottom
+  }
+
+  view payinContainers of payin {
+    title 'Containers da Plataforma Pay-in'
+    description 'Serviços, dados e integrações (C4 nível 2)'
+    include
+      payin.*,
+      merchant,
+      psp,
+      acquirerA,
+      acquirerB
+    exclude payin.simulator
+    style element.tag = #go {
+      color green
+    }
+    style element.tag = #kotlin {
+      color indigo
+    }
+    autoLayout TopBottom
+  }
+
+  view simulation of payin.simulator {
+    title 'Provedores simulados'
+    description 'O provider-simulator implementa PSP e adquirentes com falhas injetáveis'
+    include
+      payin.simulator,
+      psp,
+      acquirerA,
+      acquirerB,
+      payin.providerGateway
+    autoLayout LeftRight
+  }
+
+  view engineeringPlatform of eng {
+    title 'Plataforma de engenharia'
+    description 'SCM, CI/CD GitOps, identidade, segredos e qualidade'
+    include
+      *,
+      engineer,
+      payin,
+      publicMirror
+    style element.tag = #profileFull {
+      opacity 40%
+    }
+    autoLayout TopBottom
+  }
+
+  view observability of obs {
+    title 'Observabilidade'
+    description 'Fluxo de telemetria OpenTelemetry até o SigNoz'
+    include
+      *,
+      engineer,
+      payin.orchestrator,
+      payin.providerGateway,
+      payin.reconciliation,
+      eng.k6,
+      eng.keycloak
+    autoLayout LeftRight
+  }
+
+  dynamic view pixChargeFlow {
+    title 'Fluxo: cobrança Pix com confirmação assíncrona'
+    description 'Idempotência na criação, webhook duplicável, outbox e consumo idempotente'
+
+    merchant -> payin.edge 'POST /payment-intents (Idempotency-Key)'
+    payin.edge -> payin.orchestrator 'JWT validado'
+    payin.orchestrator -> payin.paymentsDb 'intent CREATED + outbox'
+    payin.orchestrator -> payin.providerGateway 'solicita QR dinâmico'
+    payin.providerGateway -> psp 'cria cobrança'
+    payin.orchestrator -> payin.paymentsDb 'PENDING'
+    psp -> payin.edge 'webhook "pago" (HMAC, pode duplicar)'
+    payin.edge -> payin.providerGateway 'encaminha'
+    payin.providerGateway -> payin.dedupCache 'SET NX event_id'
+    payin.providerGateway -> payin.eventBus 'ProviderPaymentConfirmed'
+    payin.eventBus -> payin.orchestrator 'consome (idempotente)'
+    payin.orchestrator -> payin.paymentsDb 'CAPTURED + outbox'
+    payin.orchestrator -> payin.eventBus 'PaymentCaptured (relay)'
+    payin.orchestrator -> merchant 'webhook de status'
+    autoLayout LeftRight
+  }
+
+  dynamic view cardFallbackFlow {
+    title 'Fluxo: autorização de cartão com fallback'
+    description 'Circuit breaker aberto no adquirente primário e roteamento para o secundário'
+
+    merchant -> payin.edge 'POST /payment-intents (cartão tokenizado)'
+    payin.edge -> payin.orchestrator 'JWT validado'
+    payin.orchestrator -> payin.paymentsDb 'intent CREATED + outbox'
+    payin.orchestrator -> payin.providerGateway 'autorizar (adquirente A)'
+    payin.providerGateway -> acquirerA 'timeout / 5xx antes do envio'
+    payin.orchestrator -> payin.providerGateway 'circuit breaker aberto: autorizar (adquirente B)'
+    payin.providerGateway -> acquirerB 'autorizado'
+    payin.orchestrator -> payin.paymentsDb 'AUTHORIZED + outbox'
+    payin.orchestrator -> payin.eventBus 'PaymentAuthorized'
+    autoLayout LeftRight
+  }
+
+  dynamic view deliveryFlow {
+    title 'Fluxo: do merge request ao ambiente'
+    description 'CI no GitLab, GitOps com Argo CD e promoção da mesma imagem'
+
+    engineer -> eng.gitlab 'abre merge request (specs/NNN)'
+    eng.gitlab -> eng.runner 'lint, testes, Testcontainers'
+    eng.runner -> eng.pactBroker 'verifica contratos'
+    eng.runner -> eng.sonarqube 'quality gate'
+    eng.runner -> eng.gitlab 'imagem + bump tag no gitops (dev)'
+    eng.argocd -> eng.gitlab 'detecta mudança'
+    eng.argocd -> payin 'sincroniza payin-dev'
+    eng.k6 -> payin.edge 'carga em hml após promoção'
+    autoLayout LeftRight
+  }
+
+  deployment view localEnvironment {
+    title 'Implantação local: topologia'
+    description 'Plano corporativo em docker compose e plano de runtime no kind, sobre WSL2'
+    include
+      local.wsl,
+      local.wsl.compose,
+      local.wsl.k8s,
+      local.wsl.k8s.*
+  }
+
+  deployment view devNamespace {
+    title 'Implantação local: payin-dev e dados'
+    description 'Instâncias dos serviços no namespace payin-dev e suas dependências de dados'
+    include
+      local.wsl.k8s.dev.**,
+      local.wsl.k8s.dataNs.**
+  }
+}

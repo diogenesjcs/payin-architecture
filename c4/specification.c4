@@ -1,0 +1,89 @@
+// Vocabulário do modelo: tipos de elementos, relacionamentos, nós de implantação e tags.
+specification {
+
+  element actor {
+    style {
+      shape person
+      color indigo
+    }
+  }
+
+  element system {
+    style {
+      color primary
+    }
+  }
+
+  element externalSystem {
+    style {
+      color gray
+    }
+  }
+
+  element container {
+    style {
+      color primary
+    }
+  }
+
+  element database {
+    style {
+      shape storage
+      color sky
+    }
+  }
+
+  element queue {
+    style {
+      shape queue
+      color sky
+    }
+  }
+
+  element tool {
+    style {
+      color slate
+    }
+  }
+
+  element webapp {
+    style {
+      shape browser
+      color slate
+    }
+  }
+
+  relationship async {
+    line dashed
+    color amber
+  }
+
+  relationship telemetry {
+    line dotted
+    color muted
+  }
+
+  relationship auth {
+    line dotted
+    color indigo
+  }
+
+  deploymentNode environment {
+    style {
+      color gray
+    }
+  }
+  deploymentNode host
+  deploymentNode runtime
+  deploymentNode cluster {
+    style {
+      color secondary
+    }
+  }
+  deploymentNode namespace
+
+  tag kotlin
+  tag go
+  tag simulated
+  tag profileFull
+}

@@ -12,6 +12,7 @@ Formato: [MADR](https://adr.github.io/madr/) adaptado ([modelo](template.md)). C
 | [0001](0001-registrar-decisoes-com-adr.md) | Registrar decisões arquiteturais com ADRs (MADR) | Aceita |
 | [0002](0002-spec-driven-development.md) | Desenvolvimento orientado a especificação (SDD) | Aceita |
 | [0003](0003-ambiente-local-com-fidelidade-corporativa.md) | Ambiente local em dois planos: corporativo e runtime | Aceita |
+| [0031](0031-diagramas-como-codigo-com-likec4.md) | Diagramas de arquitetura como código com LikeC4 | Aceita |
 
 ### Plataforma e entrega
 | ADR | Decisão | Status |

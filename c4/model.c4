@@ -1,0 +1,242 @@
+model {
+
+  // ── Pessoas ────────────────────────────────────────────────────────────────
+  merchant = actor 'Cliente / Merchant' {
+    description 'Consome a API para criar cobranças e recebe webhooks de status'
+  }
+
+  engineer = actor 'Time de engenharia' {
+    description 'Desenvolve, revisa, implanta e opera a plataforma (dev e on-call)'
+  }
+
+  // ── Sistemas externos (simulados localmente) ───────────────────────────────
+  psp = externalSystem 'Provedor Pix (PSP)' {
+    #simulated
+    description 'Gera QR dinâmico e notifica pagamentos. Implementado pelo provider-simulator'
+  }
+
+  acquirerA = externalSystem 'Adquirente A' {
+    #simulated
+    description 'Autorização, captura e estorno de cartão (primário). Implementado pelo provider-simulator'
+  }
+
+  acquirerB = externalSystem 'Adquirente B' {
+    #simulated
+    description 'Adquirente secundário para fallback. Implementado pelo provider-simulator'
+  }
+
+  publicMirror = externalSystem 'Repositório público' {
+    description 'Espelho somente leitura do código para portfólio'
+  }
+
+  // ── Plataforma Pay-in ──────────────────────────────────────────────────────
+  payin = system 'Plataforma Pay-in' {
+    description 'Recebimentos via Pix e cartão com idempotência, roteamento entre provedores e conciliação'
+
+    edge = container 'API Gateway' {
+      technology 'Envoy Gateway · Gateway API'
+      description 'TLS, roteamento, validação de JWT e rate limiting na borda'
+    }
+
+    orchestrator = container 'payment-orchestrator' {
+      #kotlin
+      technology 'Kotlin · Spring Boot'
+      description 'API de payment intents, máquina de estados, idempotência, roteamento e fallback, outbox'
+    }
+
+    providerGateway = container 'provider-gateway' {
+      #go
+      technology 'Go'
+      description 'Adaptadores de provedores, recepção e validação HMAC de webhooks, deduplicação'
+    }
+
+    reconciliation = container 'reconciliation' {
+      #go
+      technology 'Go · CronJob'
+      description 'Compara o arquivo de liquidação com o ledger e emite divergências'
+    }
+
+    simulator = container 'provider-simulator' {
+      #go #simulated
+      technology 'Go'
+      description 'Simula PSP e adquirentes com latência, erros, timeouts e webhooks duplicados'
+    }
+
+    paymentsDb = database 'Payments DB' {
+      technology 'PostgreSQL · CloudNativePG'
+      description 'Intents, ledger, outbox, chaves de idempotência, eventos processados'
+    }
+
+    eventBus = queue 'Event bus' {
+      technology 'Apache Kafka · Strimzi'
+      description 'Eventos de pagamento e de provedores; tópicos de retry e DLQ'
+    }
+
+    schemaRegistry = container 'Schema Registry' {
+      technology 'Apicurio · Avro'
+      description 'Schemas de eventos com regra de compatibilidade BACKWARD'
+    }
+
+    dedupCache = database 'Dedup cache' {
+      technology 'Valkey'
+      description 'Deduplicação rápida de webhooks (SET NX com TTL)'
+    }
+
+    objectStorage = database 'Object storage' {
+      technology 'S3 compatível'
+      description 'Arquivos de liquidação e backups do banco'
+    }
+  }
+
+  // ── Plataforma de engenharia (plano corporativo + ferramentas no cluster) ───
+  eng = system 'Plataforma de engenharia' {
+    description 'SCM, CI/CD, identidade, segredos e qualidade'
+
+    gitlab = tool 'GitLab CE' {
+      technology 'Repos · CI · Container/Package Registry'
+      description 'Fonte da verdade do código e das pipelines'
+    }
+
+    runner = tool 'GitLab Runner' {
+      technology 'Executor Kubernetes'
+      description 'Cada job vira um pod com limites de recursos'
+    }
+
+    argocd = tool 'Argo CD' {
+      technology 'GitOps · app of apps'
+      description 'Reconcilia os ambientes a partir do repositório gitops'
+    }
+
+    keycloak = tool 'Keycloak' {
+      technology 'OIDC · OAuth2'
+      description 'SSO das ferramentas e emissão de tokens da API e entre serviços'
+    }
+
+    openbao = tool 'OpenBao' {
+      technology 'Cofre de segredos'
+      description 'Senhas, client secrets e chaves HMAC'
+    }
+
+    externalSecrets = tool 'External Secrets' {
+      technology 'Operator'
+      description 'Materializa segredos do cofre no cluster'
+    }
+
+    sonarqube = tool 'SonarQube CE' {
+      #profileFull
+      description 'Quality gate de cobertura, bugs e vulnerabilidades'
+    }
+
+    pactBroker = tool 'Pact Broker' {
+      #profileFull
+      description 'Contratos consumer-driven e can-i-deploy'
+    }
+
+    k6 = tool 'k6 Operator' {
+      #profileFull
+      description 'Testes de carga com thresholds em hml'
+    }
+  }
+
+  // ── Observabilidade ────────────────────────────────────────────────────────
+  obs = system 'Observabilidade' {
+    description 'Traces, métricas e logs correlacionados via OpenTelemetry'
+
+    otelAgent = tool 'OTel Collector (agent)' {
+      technology 'DaemonSet'
+      description 'Logs dos pods, métricas de nó e atributos k8s'
+    }
+
+    otelGateway = tool 'OTel Collector (gateway)' {
+      technology 'Deployment'
+      description 'Redação de dados sensíveis, tail sampling, batch'
+    }
+
+    signoz = webapp 'SigNoz' {
+      technology 'ClickHouse'
+      description 'APM, mapa de serviços, logs, infraestrutura, alertas e SLOs'
+    }
+
+    mailpit = tool 'Mailpit' {
+      description 'Recebe notificações de alerta (on-call simulado)'
+    }
+  }
+
+  // ── Relacionamentos: negócio ───────────────────────────────────────────────
+  merchant -> payin.edge 'cria e consulta cobranças' {
+    technology 'HTTPS · OAuth2 JWT'
+  }
+  payin.edge -> payin.orchestrator 'roteia API pública'
+  payin.edge -> payin.providerGateway 'roteia webhooks de provedores'
+  payin.orchestrator -> merchant 'webhooks de status' {
+    technology 'HTTPS · HMAC'
+  }
+
+  payin.orchestrator -> payin.paymentsDb 'estado + outbox na mesma transação' {
+    technology 'JDBC'
+  }
+  payin.orchestrator -> payin.eventBus 'publica eventos via outbox relay' {
+    technology 'Kafka · Avro'
+  }
+  payin.eventBus -[async]-> payin.orchestrator 'confirmações de provedor'
+  payin.orchestrator -> payin.providerGateway 'comandos ao provedor' {
+    technology 'HTTPS · client credentials'
+  }
+  payin.orchestrator -> payin.schemaRegistry 'serializa eventos'
+
+  payin.providerGateway -> psp 'cria cobrança Pix' {
+    technology 'HTTPS'
+  }
+  payin.providerGateway -> acquirerA 'autoriza / captura / estorna'
+  payin.providerGateway -> acquirerB 'fallback'
+  payin.providerGateway -> payin.dedupCache 'deduplica webhooks'
+  payin.providerGateway -> payin.eventBus 'eventos de provedor' {
+    technology 'Kafka · Avro'
+  }
+  psp -[async]-> payin.edge 'webhook de pagamento' {
+    technology 'HTTPS · HMAC'
+  }
+
+  payin.simulator -> psp 'implementa'
+  payin.simulator -> acquirerA 'implementa'
+  payin.simulator -> acquirerB 'implementa'
+
+  acquirerA -> payin.objectStorage 'arquivo de liquidação'
+  payin.reconciliation -> payin.objectStorage 'lê liquidação'
+  payin.reconciliation -> payin.paymentsDb 'lê ledger'
+  payin.reconciliation -> payin.eventBus 'publica divergências'
+  payin.paymentsDb -> payin.objectStorage 'backup contínuo'
+
+  // ── Relacionamentos: autenticação e segredos ───────────────────────────────
+  payin.edge -[auth]-> eng.keycloak 'valida JWT (JWKS)'
+  payin.orchestrator -[auth]-> eng.keycloak 'token client credentials'
+  payin.providerGateway -[auth]-> eng.keycloak 'valida JWT'
+  eng.externalSecrets -> eng.openbao 'lê segredos (auth Kubernetes)'
+  eng.externalSecrets -> payin 'injeta Secrets'
+
+  // ── Relacionamentos: entrega ───────────────────────────────────────────────
+  engineer -> eng.gitlab 'merge requests' {
+    technology 'Git · SSO'
+  }
+  eng.gitlab -> eng.runner 'agenda jobs'
+  eng.runner -> eng.sonarqube 'análise e quality gate'
+  eng.runner -> eng.pactBroker 'publica contratos / can-i-deploy'
+  eng.runner -> eng.gitlab 'publica imagens e bump no repo gitops'
+  eng.argocd -> eng.gitlab 'observa repo gitops'
+  eng.argocd -> payin 'sincroniza manifests'
+  eng.gitlab -> publicMirror 'push mirror'
+  eng.k6 -> payin.edge 'gera carga'
+  eng.gitlab -[auth]-> eng.keycloak 'SSO'
+  eng.argocd -[auth]-> eng.keycloak 'SSO'
+
+  // ── Relacionamentos: observabilidade ───────────────────────────────────────
+  payin.orchestrator -[telemetry]-> obs.otelGateway 'OTLP'
+  payin.providerGateway -[telemetry]-> obs.otelGateway 'OTLP'
+  payin.reconciliation -[telemetry]-> obs.otelGateway 'OTLP'
+  obs.otelAgent -[telemetry]-> obs.otelGateway 'logs e métricas de nó'
+  eng.k6 -[telemetry]-> obs.otelGateway 'métricas do teste'
+  obs.otelGateway -> obs.signoz 'exporta'
+  obs.signoz -> obs.mailpit 'alertas'
+  obs.signoz -[auth]-> eng.keycloak 'SSO'
+  engineer -> obs.signoz 'investiga incidentes'
+}

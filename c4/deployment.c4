@@ -1,0 +1,62 @@
+deployment {
+
+  environment local 'Estação local' {
+    description 'Windows 11 · 32 GB RAM · Docker'
+
+    host wsl 'WSL2 · Ubuntu 24.04' {
+      description 'Limite de 24 GB; todo o ambiente é operado daqui'
+
+      runtime compose 'Plano corporativo (docker compose)' {
+        instanceOf eng.gitlab
+        instanceOf eng.keycloak
+        instanceOf eng.openbao
+        instanceOf eng.sonarqube
+        instanceOf eng.pactBroker
+        instanceOf obs.mailpit
+      }
+
+      cluster k8s 'Cluster kind (1 control-plane + 2 workers)' {
+
+        namespace platformNs 'Plataforma' {
+          description 'argocd · envoy-gateway · cert-manager · external-secrets · gitlab-runner · k6'
+          instanceOf payin.edge
+          instanceOf eng.argocd
+          instanceOf eng.externalSecrets
+          instanceOf eng.runner
+          instanceOf eng.k6
+        }
+
+        namespace dataNs 'Dados' {
+          description 'cnpg · strimzi · apicurio · valkey · s3'
+          instanceOf payin.paymentsDb
+          instanceOf payin.eventBus
+          instanceOf payin.schemaRegistry
+          instanceOf payin.dedupCache
+          instanceOf payin.objectStorage
+        }
+
+        namespace obsNs 'Observabilidade' {
+          instanceOf obs.otelAgent
+          instanceOf obs.otelGateway
+          instanceOf obs.signoz
+        }
+
+        namespace dev 'payin-dev' {
+          description 'Deploy automático a cada merge na main'
+          instanceOf payin.orchestrator
+          instanceOf payin.providerGateway
+          instanceOf payin.reconciliation
+          instanceOf payin.simulator
+        }
+
+        namespace hml 'payin-hml' {
+          description 'Promoção por MR no gitops; carga e caos'
+          instanceOf payin.orchestrator
+          instanceOf payin.providerGateway
+          instanceOf payin.reconciliation
+          instanceOf payin.simulator
+        }
+      }
+    }
+  }
+}

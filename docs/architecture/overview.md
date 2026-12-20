@@ -1,6 +1,6 @@
 # Visão de arquitetura
 
-Estrutura inspirada no arc42, com diagramas no modelo C4 (renderizados em Mermaid).
+Estrutura inspirada no arc42. Os diagramas C4 são mantidos como código em [LikeC4](../../c4/) e publicados como site interativo no GitHub Pages ([ADR-0031](../adr/0031-diagramas-como-codigo-com-likec4.md)); as imagens abaixo são instantâneos gerados a partir do mesmo modelo. Diagramas de sequência e de estados continuam em Mermaid.
 
 ## 1. Objetivos
 
@@ -23,68 +23,15 @@ Estrutura inspirada no arc42, com diagramas no modelo C4 (renderizados em Mermai
 
 ## 3. Contexto (C4 nível 1)
 
-```mermaid
-flowchart LR
-    merchant["Cliente / App<br/>(consumidor da API)"]
-    ops["Time de engenharia<br/>(dev, on-call)"]
-    subgraph payin["Plataforma Pay-in"]
-      core["Serviços de pagamento"]
-    end
-    psp["Provedor Pix (PSP)<br/>(simulado)"]
-    acq["Adquirentes de cartão<br/>(simulados, 2 provedores)"]
-    storage["Armazenamento de arquivos<br/>(S3 compatível)"]
+[![Contexto do sistema](../images/c4/index.png)](https://OWNER.github.io/payin-architecture/#/view/index/)
 
-    merchant -- "cria cobranças, consulta status<br/>(HTTPS + OAuth2)" --> core
-    core -- "webhooks de status" --> merchant
-    core -- "gera QR dinâmico" --> psp
-    psp -- "webhook de pagamento" --> core
-    core -- "autoriza / captura / estorna" --> acq
-    acq -- "arquivo de liquidação" --> storage
-    storage -- "conciliação diária" --> core
-    ops -- "observa, opera, faz deploy" --> payin
-```
+> Versão interativa: [Contexto do sistema](https://OWNER.github.io/payin-architecture/#/view/index/)
 
 ## 4. Containers (C4 nível 2)
 
-```mermaid
-flowchart TB
-    subgraph edge["Borda"]
-      gw["Envoy Gateway<br/>(Gateway API, TLS)"]
-    end
+[![Containers da Plataforma Pay-in](../images/c4/payinContainers.png)](https://OWNER.github.io/payin-architecture/#/view/payinContainers/)
 
-    subgraph svc["Serviços"]
-      orch["payment-orchestrator<br/>Kotlin · Spring Boot<br/>intents, estados, idempotência, roteamento"]
-      pgw["provider-gateway<br/>Go<br/>adaptadores de provedores, recepção de webhooks"]
-      sim["provider-simulator<br/>Go<br/>PSP e adquirentes simulados com falhas injetáveis"]
-      rec["reconciliation<br/>Go · CronJob<br/>liquidação vs. ledger"]
-    end
-
-    subgraph data["Dados"]
-      pg[("PostgreSQL<br/>CloudNativePG")]
-      kafka[["Kafka (Strimzi)<br/>+ Apicurio Registry"]]
-      vk[("Valkey<br/>deduplicação")]
-      s3[("S3 compatível")]
-    end
-
-    idp["Keycloak"]
-    otel["OTel Collector → SigNoz"]
-
-    gw --> orch
-    gw --> pgw
-    orch -- "outbox → eventos" --> kafka
-    orch --> pg
-    orch -- "comandos" --> pgw
-    pgw --> sim
-    sim -- "webhooks" --> gw
-    pgw -- "eventos de provedor" --> kafka
-    kafka -- "atualiza estado" --> orch
-    pgw --> vk
-    rec --> s3
-    rec --> pg
-    orch -. "valida JWT" .-> idp
-    pgw -. "valida JWT" .-> idp
-    svc -. "OTLP" .-> otel
-```
+> Versão interativa: [Containers da Plataforma Pay-in](https://OWNER.github.io/payin-architecture/#/view/payinContainers/)
 
 ### Responsabilidades
 
@@ -97,33 +44,11 @@ flowchart TB
 
 ## 5. Plataforma (visão de implantação)
 
-```mermaid
-flowchart TB
-    subgraph host["Windows 11 · WSL2 (Ubuntu 24.04) · Docker"]
-      subgraph corp["Plano corporativo (docker compose)"]
-        gitlab["GitLab CE<br/>repos · CI · registry · packages"]
-        kc["Keycloak"]
-        bao["OpenBao"]
-        sonar["SonarQube CE<br/>(perfil full)"]
-        pact["Pact Broker"]
-      end
-      subgraph kind["Cluster kind (1 CP + 2 workers)"]
-        direction TB
-        base["envoy-gateway · cert-manager · argo-cd · external-secrets"]
-        dataops["cnpg · strimzi · apicurio · valkey · s3"]
-        obs["otel-collector · signoz"]
-        runner["gitlab-runner (executor k8s)"]
-        k6["k6-operator"]
-        dev["ns: payin-dev"]
-        hml["ns: payin-hml"]
-      end
-    end
-    gitlab <--> runner
-    gitlab -- "repo gitops" --> base
-    kc -. "OIDC" .-> gitlab
-    kc -. "OIDC" .-> base
-    bao -. "segredos" .-> base
-```
+[![Implantação local](../images/c4/localEnvironment.png)](https://OWNER.github.io/payin-architecture/#/view/localEnvironment/)
+
+> Versão interativa: [Implantação local](https://OWNER.github.io/payin-architecture/#/view/localEnvironment/)
+
+Detalhes: [plataforma de engenharia](https://OWNER.github.io/payin-architecture/#/view/engineeringPlatform/), [observabilidade](https://OWNER.github.io/payin-architecture/#/view/observability/), [payin-dev e dados](https://OWNER.github.io/payin-architecture/#/view/devNamespace/).
 
 O **plano corporativo** fica fora do cluster de propósito: em empresas, SCM, IdP e cofre de segredos são serviços centrais, compartilhados por vários clusters, e não vivem no cluster de aplicação ([ADR-0003](../adr/0003-ambiente-local-com-fidelidade-corporativa.md)).
 
@@ -132,6 +57,8 @@ DNS: `*.localtest.me` resolve para `127.0.0.1`; ex.: `gitlab.localtest.me`, `sso
 ## 6. Fluxos principais
 
 ### 6.1 Cobrança Pix com confirmação assíncrona
+
+Visão dinâmica interativa: [pixChargeFlow](https://OWNER.github.io/payin-architecture/#/view/pixChargeFlow/) · fallback de cartão: [cardFallbackFlow](https://OWNER.github.io/payin-architecture/#/view/cardFallbackFlow/)
 
 ```mermaid
 sequenceDiagram
@@ -182,6 +109,8 @@ stateDiagram-v2
 ```
 
 ### 6.3 Esteira de entrega
+
+Visão dinâmica interativa: [deliveryFlow](https://OWNER.github.io/payin-architecture/#/view/deliveryFlow/)
 
 ```mermaid
 flowchart LR

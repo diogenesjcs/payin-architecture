@@ -6,10 +6,30 @@ Este repositório reúne as **decisões arquiteturais** e o **plano de construç
 
 > O projeto é desenvolvido com **Spec-Driven Development (SDD)**: cada mudança relevante nasce como especificação versionada (constituição → spec → plano → tarefas) antes de virar código. Veja a [ADR-0002](docs/adr/0002-spec-driven-development.md) e o [processo](docs/sdd-process.md).
 
+## Diagramas
+
+Modelo C4 mantido como código em [LikeC4](c4/) e publicado como site interativo: **[OWNER.github.io/payin-architecture](https://OWNER.github.io/payin-architecture/)**.
+
+[![Contexto do sistema](docs/images/c4/index.png)](https://OWNER.github.io/payin-architecture/#/view/index/)
+
+| Visão | Tipo |
+|---|---|
+| [Contexto do sistema](https://OWNER.github.io/payin-architecture/#/view/index/) | C4 nível 1 |
+| [Containers da Plataforma Pay-in](https://OWNER.github.io/payin-architecture/#/view/payinContainers/) | C4 nível 2 |
+| [Plataforma de engenharia](https://OWNER.github.io/payin-architecture/#/view/engineeringPlatform/) | C4 nível 2 |
+| [Observabilidade](https://OWNER.github.io/payin-architecture/#/view/observability/) | C4 nível 2 |
+| [Cobrança Pix (fluxo)](https://OWNER.github.io/payin-architecture/#/view/pixChargeFlow/) | Dinâmica |
+| [Cartão com fallback (fluxo)](https://OWNER.github.io/payin-architecture/#/view/cardFallbackFlow/) | Dinâmica |
+| [Do merge request ao ambiente (fluxo)](https://OWNER.github.io/payin-architecture/#/view/deliveryFlow/) | Dinâmica |
+| [Implantação local](https://OWNER.github.io/payin-architecture/#/view/localEnvironment/) · [payin-dev e dados](https://OWNER.github.io/payin-architecture/#/view/devNamespace/) | Implantação |
+
+Para editar localmente: `npm install` e `npm run c4:dev` (pré-visualização com recarga automática). Para atualizar as imagens: `npm run c4:build && npm run c4:snapshots`.
+
 ## Por onde começar
 
 | Documento | Conteúdo |
 |---|---|
+| [Modelo C4 (LikeC4)](c4/) | Fonte única dos diagramas: elementos, relacionamentos, visões e implantação |
 | [Visão de arquitetura](docs/architecture/overview.md) | Objetivos, restrições, contexto, containers, fluxos principais e atributos de qualidade |
 | [Registro de decisões (ADRs)](docs/adr/README.md) | Cada decisão com contexto, opções avaliadas, prós e contras e consequências |
 | [Roadmap](docs/roadmap.md) | Fases de construção, critérios de pronto e orçamento de recursos |
