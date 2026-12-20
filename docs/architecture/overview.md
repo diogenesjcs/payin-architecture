@@ -23,15 +23,15 @@ Estrutura inspirada no arc42. Os diagramas C4 são mantidos como código em [Lik
 
 ## 3. Contexto (C4 nível 1)
 
-[![Contexto do sistema](../images/c4/index.png)](https://OWNER.github.io/payin-architecture/#/view/index/)
+[![Contexto do sistema](../images/c4/index.png)](https://diogenesjcs.github.io/payin-architecture/#/view/index/)
 
-> Versão interativa: [Contexto do sistema](https://OWNER.github.io/payin-architecture/#/view/index/)
+> Versão interativa: [Contexto do sistema](https://diogenesjcs.github.io/payin-architecture/#/view/index/)
 
 ## 4. Containers (C4 nível 2)
 
-[![Containers da Plataforma Pay-in](../images/c4/payinContainers.png)](https://OWNER.github.io/payin-architecture/#/view/payinContainers/)
+[![Containers da Plataforma Pay-in](../images/c4/payinContainers.png)](https://diogenesjcs.github.io/payin-architecture/#/view/payinContainers/)
 
-> Versão interativa: [Containers da Plataforma Pay-in](https://OWNER.github.io/payin-architecture/#/view/payinContainers/)
+> Versão interativa: [Containers da Plataforma Pay-in](https://diogenesjcs.github.io/payin-architecture/#/view/payinContainers/)
 
 ### Responsabilidades
 
@@ -44,11 +44,11 @@ Estrutura inspirada no arc42. Os diagramas C4 são mantidos como código em [Lik
 
 ## 5. Plataforma (visão de implantação)
 
-[![Implantação local](../images/c4/localEnvironment.png)](https://OWNER.github.io/payin-architecture/#/view/localEnvironment/)
+[![Implantação local](../images/c4/localEnvironment.png)](https://diogenesjcs.github.io/payin-architecture/#/view/localEnvironment/)
 
-> Versão interativa: [Implantação local](https://OWNER.github.io/payin-architecture/#/view/localEnvironment/)
+> Versão interativa: [Implantação local](https://diogenesjcs.github.io/payin-architecture/#/view/localEnvironment/)
 
-Detalhes: [plataforma de engenharia](https://OWNER.github.io/payin-architecture/#/view/engineeringPlatform/), [observabilidade](https://OWNER.github.io/payin-architecture/#/view/observability/), [payin-dev e dados](https://OWNER.github.io/payin-architecture/#/view/devNamespace/).
+Detalhes: [plataforma de engenharia](https://diogenesjcs.github.io/payin-architecture/#/view/engineeringPlatform/), [observabilidade](https://diogenesjcs.github.io/payin-architecture/#/view/observability/), [payin-dev e dados](https://diogenesjcs.github.io/payin-architecture/#/view/devNamespace/).
 
 O **plano corporativo** fica fora do cluster de propósito: em empresas, SCM, IdP e cofre de segredos são serviços centrais, compartilhados por vários clusters, e não vivem no cluster de aplicação ([ADR-0003](../adr/0003-ambiente-local-com-fidelidade-corporativa.md)).
 
@@ -58,7 +58,7 @@ DNS: `*.localtest.me` resolve para `127.0.0.1`; ex.: `gitlab.localtest.me`, `sso
 
 ### 6.1 Cobrança Pix com confirmação assíncrona
 
-Visão dinâmica interativa: [pixChargeFlow](https://OWNER.github.io/payin-architecture/#/view/pixChargeFlow/) · fallback de cartão: [cardFallbackFlow](https://OWNER.github.io/payin-architecture/#/view/cardFallbackFlow/)
+Visão dinâmica interativa: [pixChargeFlow](https://diogenesjcs.github.io/payin-architecture/#/view/pixChargeFlow/) · fallback de cartão: [cardFallbackFlow](https://diogenesjcs.github.io/payin-architecture/#/view/cardFallbackFlow/)
 
 ```mermaid
 sequenceDiagram
@@ -110,7 +110,7 @@ stateDiagram-v2
 
 ### 6.3 Esteira de entrega
 
-Visão dinâmica interativa: [deliveryFlow](https://OWNER.github.io/payin-architecture/#/view/deliveryFlow/)
+Visão dinâmica interativa: [deliveryFlow](https://diogenesjcs.github.io/payin-architecture/#/view/deliveryFlow/)
 
 ```mermaid
 flowchart LR

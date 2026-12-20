@@ -8,20 +8,20 @@ Este repositório reúne as **decisões arquiteturais** e o **plano de construç
 
 ## Diagramas
 
-Modelo C4 mantido como código em [LikeC4](c4/) e publicado como site interativo: **[OWNER.github.io/payin-architecture](https://OWNER.github.io/payin-architecture/)**.
+Modelo C4 mantido como código em [LikeC4](c4/) e publicado como site interativo: **[diogenesjcs.github.io/payin-architecture](https://diogenesjcs.github.io/payin-architecture/)**.
 
-[![Contexto do sistema](docs/images/c4/index.png)](https://OWNER.github.io/payin-architecture/#/view/index/)
+[![Contexto do sistema](docs/images/c4/index.png)](https://diogenesjcs.github.io/payin-architecture/#/view/index/)
 
 | Visão | Tipo |
 |---|---|
-| [Contexto do sistema](https://OWNER.github.io/payin-architecture/#/view/index/) | C4 nível 1 |
-| [Containers da Plataforma Pay-in](https://OWNER.github.io/payin-architecture/#/view/payinContainers/) | C4 nível 2 |
-| [Plataforma de engenharia](https://OWNER.github.io/payin-architecture/#/view/engineeringPlatform/) | C4 nível 2 |
-| [Observabilidade](https://OWNER.github.io/payin-architecture/#/view/observability/) | C4 nível 2 |
-| [Cobrança Pix (fluxo)](https://OWNER.github.io/payin-architecture/#/view/pixChargeFlow/) | Dinâmica |
-| [Cartão com fallback (fluxo)](https://OWNER.github.io/payin-architecture/#/view/cardFallbackFlow/) | Dinâmica |
-| [Do merge request ao ambiente (fluxo)](https://OWNER.github.io/payin-architecture/#/view/deliveryFlow/) | Dinâmica |
-| [Implantação local](https://OWNER.github.io/payin-architecture/#/view/localEnvironment/) · [payin-dev e dados](https://OWNER.github.io/payin-architecture/#/view/devNamespace/) | Implantação |
+| [Contexto do sistema](https://diogenesjcs.github.io/payin-architecture/#/view/index/) | C4 nível 1 |
+| [Containers da Plataforma Pay-in](https://diogenesjcs.github.io/payin-architecture/#/view/payinContainers/) | C4 nível 2 |
+| [Plataforma de engenharia](https://diogenesjcs.github.io/payin-architecture/#/view/engineeringPlatform/) | C4 nível 2 |
+| [Observabilidade](https://diogenesjcs.github.io/payin-architecture/#/view/observability/) | C4 nível 2 |
+| [Cobrança Pix (fluxo)](https://diogenesjcs.github.io/payin-architecture/#/view/pixChargeFlow/) | Dinâmica |
+| [Cartão com fallback (fluxo)](https://diogenesjcs.github.io/payin-architecture/#/view/cardFallbackFlow/) | Dinâmica |
+| [Do merge request ao ambiente (fluxo)](https://diogenesjcs.github.io/payin-architecture/#/view/deliveryFlow/) | Dinâmica |
+| [Implantação local](https://diogenesjcs.github.io/payin-architecture/#/view/localEnvironment/) · [payin-dev e dados](https://diogenesjcs.github.io/payin-architecture/#/view/devNamespace/) | Implantação |
 
 Para editar localmente: `npm install` e `npm run c4:dev` (pré-visualização com recarga automática). Para atualizar as imagens: `npm run c4:build && npm run c4:snapshots`.
 
