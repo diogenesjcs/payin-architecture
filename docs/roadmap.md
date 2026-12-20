@@ -1,0 +1,121 @@
+# Roadmap
+
+Cada fase só começa quando a anterior cumpre seu **critério de pronto**. Toda fase é especificada em SDD (spec → plano → tarefas) no repositório onde será implementada.
+
+```mermaid
+flowchart LR
+    F0["F0<br/>Estação"] --> F1["F1<br/>Plano corporativo"] --> F2["F2<br/>Cluster e GitOps"] --> F3["F3<br/>Dados"] --> F4["F4<br/>Observabilidade"] --> F5["F5<br/>Golden path"] --> F6["F6<br/>Qualidade"] --> F7["F7<br/>Domínio pay-in"] --> F8["F8<br/>Evoluções"]
+```
+
+## F0 — Estação de trabalho
+**Repositório:** `platform/infra`
+
+- Distro Ubuntu 24.04 no WSL2; `.wslconfig` com 24 GB e swap.
+- Ferramentas versionadas: kind, kubectl, helm, k9s, task, OpenTofu, mkcert, JDK 25, Go, Gradle, k6, cliente do cofre.
+- `task doctor`: valida versões, memória disponível, portas livres e acesso ao Docker.
+
+**Pronto quando:** `task doctor` passa em uma máquina limpa seguindo só o README.
+
+## F1 — Plano corporativo
+**Repositório:** `platform/infra` · ADRs 0003, 0005, 0010, 0011, 0013, 0028
+
+- Compose: GitLab CE (registry e packages habilitados, tuning de memória), Keycloak, OpenBao (unseal automatizado), Mailpit.
+- CA local e certificados para `*.localtest.me`.
+- OpenTofu: realms/clients/grupos no Keycloak; grupos/projetos/proteções/mirrors no GitLab; políticas no OpenBao.
+- SSO do GitLab via Keycloak.
+
+**Pronto quando:** login único no GitLab via Keycloak; `task down && task up:corp` recria tudo sem passos manuais; mirror para o GitHub funcionando.
+
+## F2 — Cluster base e GitOps
+**Repositórios:** `platform/infra`, `platform/gitops` · ADRs 0004, 0006, 0007, 0008, 0009, 0010, 0013
+
+- kind (1 CP + 2 workers), reescrita de DNS interna, confiança na CA.
+- Argo CD (SSO) com app of apps; tudo a seguir instalado por GitOps.
+- Envoy Gateway, cert-manager (`ClusterIssuer` da CA local), External Secrets ligado ao OpenBao.
+- GitLab Runner (executor Kubernetes) registrado via OpenTofu.
+- Namespaces `payin-dev` e `payin-hml` com quotas e NetworkPolicies *default deny*.
+
+**Pronto quando:** recriar o cluster do zero leva < 15 min e termina com todas as apps *Healthy/Synced* no Argo CD.
+
+## F3 — Dados e mensageria
+**Repositório:** `platform/gitops` · ADRs 0014–0018
+
+- CloudNativePG (cluster por ambiente, backup para S3), Strimzi (Kafka KRaft), Apicurio Registry, Valkey, LocalStack (validação de licença; plano B SeaweedFS).
+- Tópicos, usuários e bancos declarados como código; credenciais via External Secrets.
+
+**Pronto quando:** failover do Postgres demonstrado sem perda de transações confirmadas; restore de backup testado; produção e consumo Avro validados contra o registry.
+
+## F4 — Observabilidade
+**Repositório:** `platform/gitops` · ADR 0019
+
+- SigNoz (Helm), OTel Collector *agent* (DaemonSet) e *gateway* com redação de dados sensíveis e tail sampling.
+- Métricas de cluster, Postgres, Kafka, Keycloak e GitLab.
+- SSO, painéis e alertas versionados; notificações no Mailpit.
+
+**Pronto quando:** logs de qualquer pod pesquisáveis; um serviço de teste instrumentado aparece no mapa de serviços com trace → logs correlacionados; alerta de teste chega ao e-mail local.
+
+## F5 — Golden path
+**Repositórios:** `platform/ci-templates`, `platform/charts`, `libs/kotlin-commons`, serviços *hello* · ADRs 0020, 0022–0024, 0027, 0029
+
+- Templates de CI (lint, testes, Sonar, build Jib/ko, scan, SBOM, bump gitops, smoke).
+- Chart `service-base`.
+- `kotlin-commons` v0.1 publicada no Package Registry.
+- `hello-kotlin` e `hello-go`: do MR ao hml usando apenas os templates, com OAuth2 e OTel.
+
+**Pronto quando:** um serviço novo vai do `git init` ao hml em < 30 min reutilizando só templates, chart base e lib.
+
+## F6 — Qualidade contínua
+**Repositórios:** `platform/infra`, `quality/load-tests` · ADRs 0024–0026
+
+- SonarQube CE e Pact Broker (perfil `full`); `can-i-deploy` no pipeline.
+- k6-operator; cenários smoke/load/stress/spike com thresholds; métricas no SigNoz.
+- Scripts de caos (pods, primário do banco, broker Kafka, latência no simulador).
+
+**Pronto quando:** pipeline reprova automaticamente um hello com regressão de latência injetada, quebra de contrato ou CVE crítica.
+
+## F7 — Domínio pay-in
+**Repositórios:** `services/*`, `contracts/*` · ADRs 0015, 0016, 0020–0022
+
+| # | Feature | Serviço(s) | Destaques |
+|---|---|---|---|
+| 7.1 | Cobrança Pix com idempotência | orchestrator | `Idempotency-Key`, máquina de estados, Flyway |
+| 7.2 | Simulador de PSP e recepção de webhooks | simulator, gateway | HMAC, deduplicação, falhas injetáveis |
+| 7.3 | Outbox → Kafka → atualização de estado | orchestrator, gateway | Trace ponta a ponta via headers Kafka |
+| 7.4 | Cartão: autorização, captura e estorno parcial | orchestrator, gateway | Invariantes com property testing |
+| 7.5 | Roteamento e fallback entre adquirentes | orchestrator | Circuit breaker, timeout budget, consulta de status |
+| 7.6 | Expiração de cobranças Pix | orchestrator | Jobs agendados idempotentes |
+| 7.7 | Conciliação diária | reconciliation | Streaming de arquivo do S3, relatório de divergências |
+| 7.8 | Webhooks para clientes (merchants) | orchestrator | Retentativas com backoff, assinatura, DLQ |
+| 7.9 | SLOs e painéis de negócio | todos | Burn rate, taxa de aprovação, conversão Pix |
+
+**Pronto quando:** cenários de carga e caos em hml terminam com zero cobranças duplicadas, zero eventos perdidos e conciliação sem divergências não explicadas.
+
+## F8 — Evoluções (backlog)
+
+- Service mesh (reavaliar ADR-0030).
+- Assinatura de imagens (cosign) e política de admissão (verificação de assinatura).
+- Credenciais dinâmicas de banco via cofre.
+- Bot de atualização de dependências (Renovate).
+- Visualização por eBPF como complemento à observabilidade.
+- Ambiente `payin-prd` simulado com aprovação por grupo distinto.
+
+## Orçamento de recursos
+
+Estimativas para planejamento; valores reais medidos e registrados ao fim de cada fase.
+
+| Componente | Perfil `core` | Perfil `full` |
+|---|---|---|
+| GitLab CE | 4,5 GB | 4,5 GB |
+| Keycloak + OpenBao + Mailpit | 1,3 GB | 1,3 GB |
+| Nós do kind + base (Argo, gateway, cert-manager, ESO) | 2,5 GB | 2,5 GB |
+| Postgres (dev / dev+hml com réplica) | 0,6 GB | 1,5 GB |
+| Kafka (1 broker / 3 brokers) + Apicurio | 1,8 GB | 4,5 GB |
+| Valkey + LocalStack | 0,6 GB | 0,6 GB |
+| SigNoz (ClickHouse, query, collector) + OTel | 3,5 GB | 4 GB |
+| Serviços (dev / dev+hml) | 1,5 GB | 3 GB |
+| Jobs de CI (pico) | 2 GB | 3 GB |
+| SonarQube + Pact Broker | — | 2,8 GB |
+| k6 (durante testes) | — | 1 GB |
+| **Total estimado** | **~18 GB** | **~29 GB** |
+
+O perfil `full` excede os 24 GB do WSL se tudo rodar ao mesmo tempo: SonarQube e k6 rodam em janelas diferentes, e o hml só sobe quando for usado. **Gatilho:** se o uso medido no `core` passar de 20 GB, aplicar as alternativas leves registradas nas ADRs (k3d no lugar de kind; retenção menor no SigNoz).
