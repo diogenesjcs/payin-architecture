@@ -28,7 +28,9 @@ deployment {
 
         namespace dataNs 'Dados' {
           description 'cnpg · strimzi · apicurio · valkey · s3'
-          instanceOf payin.paymentsDb
+          instanceOf payin.eventStore
+          instanceOf payin.readModels
+          instanceOf payin.piiVault
           instanceOf payin.eventBus
           instanceOf payin.schemaRegistry
           instanceOf payin.dedupCache

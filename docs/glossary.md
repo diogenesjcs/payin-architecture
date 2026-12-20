@@ -24,6 +24,18 @@
 
 | Termo | Definição |
 |---|---|
+| **Event sourcing** | Persistir o estado como sequência imutável de eventos; o estado atual é o resultado de aplicá-los em ordem |
+| **Event store** | Banco de eventos organizado em streams, com append condicionado à versão esperada |
+| **Stream** | Sequência ordenada de eventos de uma instância de agregado (ex.: `payment-{id}`) |
+| **Agregado** | Fronteira de consistência do domínio; no projeto, o pagamento |
+| **Decider** | Padrão com `decide(comando, estado) → eventos` e `evolve(estado, evento) → estado` |
+| **Versão esperada** | Versão do stream lida antes do append; divergência indica escrita concorrente |
+| **Projeção / read model** | Visão derivada dos eventos, otimizada para consulta e reconstruível por replay |
+| **Subscription / checkpoint** | Leitor contínuo do event store / última posição processada por ele |
+| **Upcasting** | Conversão de eventos de versões antigas para o formato atual durante a leitura |
+| **Snapshot** | Estado materializado em uma versão do stream para acelerar a reidratação |
+| **Evento de domínio × de integração** | Interno ao serviço, guardado no event store × contrato público publicado no Kafka |
+| **Crypto-shredding** | Tornar dados ilegíveis destruindo a chave usada para cifrá-los |
 | **Idempotência** | Propriedade de uma operação poder ser repetida sem efeito adicional |
 | **Transactional outbox** | Gravação do evento na mesma transação da mudança de estado, publicado depois por um relay |
 | **At-least-once** | Garantia de entrega em que mensagens podem chegar mais de uma vez |

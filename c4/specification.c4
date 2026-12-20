@@ -26,6 +26,12 @@ specification {
     }
   }
 
+  element component {
+    style {
+      color secondary
+    }
+  }
+
   element database {
     style {
       shape storage

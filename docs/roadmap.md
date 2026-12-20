@@ -78,20 +78,25 @@ flowchart LR
 
 | # | Feature | Serviço(s) | Destaques |
 |---|---|---|---|
-| 7.1 | Cobrança Pix com idempotência | orchestrator | `Idempotency-Key`, máquina de estados, Flyway |
+| 7.0 | Event store e Decider | kotlin-commons | Append com versão esperada, leitura de stream, subscriptions com visibilidade por transação, checkpoints, upcasters; testes de concorrência |
+| 7.1 | Cobrança Pix com idempotência | orchestrator | Agregado com event sourcing (decide/evolve), `Idempotency-Key`, reidratação por id |
 | 7.2 | Simulador de PSP e recepção de webhooks | simulator, gateway | HMAC, deduplicação, falhas injetáveis |
-| 7.3 | Outbox → Kafka → atualização de estado | orchestrator, gateway | Trace ponta a ponta via headers Kafka |
+| 7.3 | Subscriptions: publicação de integração e projeções | orchestrator, gateway | Event store como outbox, eventos de integração Avro, `payment_summary`, trace ponta a ponta |
 | 7.4 | Cartão: autorização, captura e estorno parcial | orchestrator, gateway | Invariantes com property testing |
 | 7.5 | Roteamento e fallback entre adquirentes | orchestrator | Circuit breaker, timeout budget, consulta de status |
 | 7.6 | Expiração de cobranças Pix | orchestrator | Jobs agendados idempotentes |
-| 7.7 | Conciliação diária | reconciliation | Streaming de arquivo do S3, relatório de divergências |
+| 7.7 | Conciliação diária | reconciliation, orchestrator | Streaming do S3 contra a projeção `ledger`; `SettlementConfirmed` e divergências gravadas no stream |
+| 7.7b | Ledger em partidas dobradas | orchestrator | Projeção `ledger` com invariantes (débitos = créditos) |
 | 7.8 | Webhooks para clientes (merchants) | orchestrator | Retentativas com backoff, assinatura, DLQ |
-| 7.9 | SLOs e painéis de negócio | todos | Burn rate, taxa de aprovação, conversão Pix |
+| 7.9 | SLOs e painéis de negócio | todos | Burn rate, taxa de aprovação, conversão Pix, atraso de projeções |
+| 7.10 | Evolução de eventos e rebuild | orchestrator | Upcasting de evento v1→v2, rebuild blue/green de projeção, consulta temporal |
+| 7.11 | Dados pessoais e crypto-shredding | orchestrator | Cofre de PII com chave por titular (transit), exclusão por destruição de chave |
 
-**Pronto quando:** cenários de carga e caos em hml terminam com zero cobranças duplicadas, zero eventos perdidos e conciliação sem divergências não explicadas.
+**Pronto quando:** cenários de carga e caos em hml terminam com zero cobranças duplicadas, zero eventos perdidos, projeções reconstruídas idênticas às originais e conciliação sem divergências não explicadas.
 
 ## F8 — Evoluções (backlog)
 
+- Spike com banco de eventos dedicado (KurrentDB) comparando com o event store em PostgreSQL (ADR-0032).
 - Service mesh (reavaliar ADR-0030).
 - Assinatura de imagens (cosign) e política de admissão (verificação de assinatura).
 - Credenciais dinâmicas de banco via cofre.

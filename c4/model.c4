@@ -41,7 +41,42 @@ model {
     orchestrator = container 'payment-orchestrator' {
       #kotlin
       technology 'Kotlin · Spring Boot'
-      description 'API de payment intents, máquina de estados, idempotência, roteamento e fallback, outbox'
+      description 'Agregado de pagamento com event sourcing, idempotência, roteamento e fallback, projeções'
+
+      api = component 'Payment API' {
+        technology 'Spring MVC · Spring Security'
+        description 'Comandos (POST) com Idempotency-Key; GET por id reidrata do stream; listagens via projeção'
+      }
+
+      providerEventsConsumer = component 'Provider events consumer' {
+        technology 'Spring Kafka'
+        description 'Converte eventos de provedor e de conciliação em comandos (causation_id)'
+      }
+
+      decider = component 'Payment decider' {
+        technology 'Kotlin · sealed classes'
+        description 'decide(comando, estado) → eventos; evolve(estado, evento) → estado; regras e máquina de estados'
+      }
+
+      router = component 'Provider router' {
+        technology 'Resilience4j'
+        description 'Seleção de provedor, timeout budget, circuit breaker e fallback'
+      }
+
+      eventStoreClient = component 'Event store client' {
+        technology 'kotlin-commons/eventstore'
+        description 'Leitura de streams, append com versão esperada, upcasting'
+      }
+
+      integrationPublisher = component 'Integration publisher' {
+        technology 'Subscription'
+        description 'Traduz eventos de domínio em eventos de integração Avro e publica no Kafka (o event store é a outbox)'
+      }
+
+      projector = component 'Projector' {
+        technology 'Subscriptions'
+        description 'Mantém read models (payment_summary, ledger, provider_metrics) com checkpoint na mesma transação'
+      }
     }
 
     providerGateway = container 'provider-gateway' {
@@ -62,9 +97,19 @@ model {
       description 'Simula PSP e adquirentes com latência, erros, timeouts e webhooks duplicados'
     }
 
-    paymentsDb = database 'Payments DB' {
+    eventStore = database 'Event store' {
       technology 'PostgreSQL · CloudNativePG'
-      description 'Intents, ledger, outbox, chaves de idempotência, eventos processados'
+      description 'Streams payment-{id} append-only; fonte da verdade do estado do pagamento'
+    }
+
+    readModels = database 'Read models' {
+      technology 'PostgreSQL · CloudNativePG'
+      description 'Projeções (payment_summary, ledger, provider_metrics), checkpoints e chaves de idempotência'
+    }
+
+    piiVault = database 'Cofre de PII' {
+      technology 'PostgreSQL · chave por titular'
+      description 'Dados do pagador cifrados; exclusão por crypto-shredding'
     }
 
     eventBus = queue 'Event bus' {
@@ -166,23 +211,32 @@ model {
   merchant -> payin.edge 'cria e consulta cobranças' {
     technology 'HTTPS · OAuth2 JWT'
   }
-  payin.edge -> payin.orchestrator 'roteia API pública'
+  payin.edge -> payin.orchestrator.api 'roteia API pública'
   payin.edge -> payin.providerGateway 'roteia webhooks de provedores'
-  payin.orchestrator -> merchant 'webhooks de status' {
+  payin.orchestrator.integrationPublisher -> merchant 'webhooks de status' {
     technology 'HTTPS · HMAC'
   }
 
-  payin.orchestrator -> payin.paymentsDb 'estado + outbox na mesma transação' {
+  payin.orchestrator.api -> payin.orchestrator.decider 'executa comandos'
+  payin.orchestrator.api -> payin.readModels 'listagens e idempotência'
+  payin.orchestrator.providerEventsConsumer -> payin.orchestrator.decider 'executa comandos'
+  payin.orchestrator.decider -> payin.orchestrator.eventStoreClient 'reidrata e grava eventos'
+  payin.orchestrator.decider -> payin.orchestrator.router 'escolhe provedor'
+  payin.orchestrator.decider -> payin.piiVault 'guarda dados do pagador'
+  payin.orchestrator.eventStoreClient -> payin.eventStore 'lê stream / append com versão esperada' {
     technology 'JDBC'
   }
-  payin.orchestrator -> payin.eventBus 'publica eventos via outbox relay' {
+  payin.orchestrator.integrationPublisher -> payin.eventStore 'lê por posição global'
+  payin.orchestrator.integrationPublisher -> payin.eventBus 'eventos de integração' {
     technology 'Kafka · Avro'
   }
-  payin.eventBus -[async]-> payin.orchestrator 'confirmações de provedor'
-  payin.orchestrator -> payin.providerGateway 'comandos ao provedor' {
+  payin.orchestrator.integrationPublisher -> payin.schemaRegistry 'serializa eventos'
+  payin.orchestrator.projector -> payin.eventStore 'lê por posição global'
+  payin.orchestrator.projector -> payin.readModels 'atualiza projeções + checkpoint'
+  payin.eventBus -[async]-> payin.orchestrator.providerEventsConsumer 'confirmações de provedor e liquidações'
+  payin.orchestrator.router -> payin.providerGateway 'comandos ao provedor' {
     technology 'HTTPS · client credentials'
   }
-  payin.orchestrator -> payin.schemaRegistry 'serializa eventos'
 
   payin.providerGateway -> psp 'cria cobrança Pix' {
     technology 'HTTPS'
@@ -203,13 +257,14 @@ model {
 
   acquirerA -> payin.objectStorage 'arquivo de liquidação'
   payin.reconciliation -> payin.objectStorage 'lê liquidação'
-  payin.reconciliation -> payin.paymentsDb 'lê ledger'
-  payin.reconciliation -> payin.eventBus 'publica divergências'
-  payin.paymentsDb -> payin.objectStorage 'backup contínuo'
+  payin.reconciliation -> payin.readModels 'lê projeção ledger'
+  payin.reconciliation -> payin.eventBus 'publica liquidações e divergências'
+  payin.eventStore -> payin.objectStorage 'backup contínuo (WAL)'
 
   // ── Relacionamentos: autenticação e segredos ───────────────────────────────
   payin.edge -[auth]-> eng.keycloak 'valida JWT (JWKS)'
-  payin.orchestrator -[auth]-> eng.keycloak 'token client credentials'
+  payin.orchestrator.router -[auth]-> eng.keycloak 'token client credentials'
+  payin.piiVault -[auth]-> eng.openbao 'chaves por titular (transit)'
   payin.providerGateway -[auth]-> eng.keycloak 'valida JWT'
   eng.externalSecrets -> eng.openbao 'lê segredos (auth Kubernetes)'
   eng.externalSecrets -> payin 'injeta Secrets'

@@ -35,6 +35,22 @@ views {
     autoLayout TopBottom
   }
 
+  view orchestratorComponents of payin.orchestrator {
+    title 'Componentes do payment-orchestrator'
+    description 'Event sourcing: decider, event store, subscriptions e read models (C4 nível 3)'
+    include
+      *,
+      payin.edge,
+      payin.eventStore,
+      payin.readModels,
+      payin.piiVault,
+      payin.eventBus,
+      payin.providerGateway
+    exclude merchant, eng, eng.*, obs.*, payin.schemaRegistry
+    exclude payin.edge -> payin.providerGateway
+    autoLayout TopBottom
+  }
+
   view simulation of payin.simulator {
     title 'Provedores simulados'
     description 'O provider-simulator implementa PSP e adquirentes com falhas injetáveis'
@@ -81,17 +97,18 @@ views {
 
     merchant -> payin.edge 'POST /payment-intents (Idempotency-Key)'
     payin.edge -> payin.orchestrator 'JWT validado'
-    payin.orchestrator -> payin.paymentsDb 'intent CREATED + outbox'
+    payin.orchestrator -> payin.eventStore 'append v1 PaymentInitiated'
     payin.orchestrator -> payin.providerGateway 'solicita QR dinâmico'
     payin.providerGateway -> psp 'cria cobrança'
-    payin.orchestrator -> payin.paymentsDb 'PENDING'
+    payin.orchestrator -> payin.eventStore 'append v2 PixChargeIssued'
     psp -> payin.edge 'webhook "pago" (HMAC, pode duplicar)'
     payin.edge -> payin.providerGateway 'encaminha'
     payin.providerGateway -> payin.dedupCache 'SET NX event_id'
     payin.providerGateway -> payin.eventBus 'ProviderPaymentConfirmed'
-    payin.eventBus -> payin.orchestrator 'consome (idempotente)'
-    payin.orchestrator -> payin.paymentsDb 'CAPTURED + outbox'
-    payin.orchestrator -> payin.eventBus 'PaymentCaptured (relay)'
+    payin.eventBus -> payin.orchestrator 'comando CapturePayment (causation_id)'
+    payin.orchestrator -> payin.eventStore 'append v3 PaymentCaptured (expectedVersion=2)'
+    payin.orchestrator -> payin.eventBus 'PaymentCaptured.v1 (subscription de integração)'
+    payin.orchestrator -> payin.readModels 'projeções atualizadas'
     payin.orchestrator -> merchant 'webhook de status'
     autoLayout LeftRight
   }
@@ -102,13 +119,30 @@ views {
 
     merchant -> payin.edge 'POST /payment-intents (cartão tokenizado)'
     payin.edge -> payin.orchestrator 'JWT validado'
-    payin.orchestrator -> payin.paymentsDb 'intent CREATED + outbox'
+    payin.orchestrator -> payin.eventStore 'append PaymentInitiated'
     payin.orchestrator -> payin.providerGateway 'autorizar (adquirente A)'
     payin.providerGateway -> acquirerA 'timeout / 5xx antes do envio'
     payin.orchestrator -> payin.providerGateway 'circuit breaker aberto: autorizar (adquirente B)'
     payin.providerGateway -> acquirerB 'autorizado'
-    payin.orchestrator -> payin.paymentsDb 'AUTHORIZED + outbox'
-    payin.orchestrator -> payin.eventBus 'PaymentAuthorized'
+    payin.orchestrator -> payin.eventStore 'append ProviderFallbackTriggered + PaymentAuthorized'
+    payin.orchestrator -> payin.eventBus 'PaymentAuthorized.v1 (subscription de integração)'
+    autoLayout LeftRight
+  }
+
+  dynamic view eventSourcingFlow {
+    title 'Fluxo: escrita e leitura com event sourcing'
+    description 'Comando → decide → append com versão esperada → subscriptions (integração e projeções)'
+
+    payin.orchestrator.api -> payin.orchestrator.decider 'CapturePayment'
+    payin.orchestrator.decider -> payin.orchestrator.eventStoreClient 'carrega stream payment-{id}'
+    payin.orchestrator.eventStoreClient -> payin.eventStore 'select por stream_id (v1..v2)'
+    payin.orchestrator.decider -> payin.orchestrator.eventStoreClient 'evolve → decide → [PaymentCaptured]'
+    payin.orchestrator.eventStoreClient -> payin.eventStore 'insert v3 (conflito → recarrega e reexecuta)'
+    payin.orchestrator.integrationPublisher -> payin.eventStore 'lê transações visíveis após checkpoint'
+    payin.orchestrator.integrationPublisher -> payin.eventBus 'PaymentCaptured.v1 (Avro)'
+    payin.orchestrator.projector -> payin.eventStore 'lê transações visíveis após checkpoint'
+    payin.orchestrator.projector -> payin.readModels 'payment_summary + ledger + checkpoint (1 transação)'
+    payin.orchestrator.api -> payin.readModels 'GET /payments?status=CAPTURED'
     autoLayout LeftRight
   }
 

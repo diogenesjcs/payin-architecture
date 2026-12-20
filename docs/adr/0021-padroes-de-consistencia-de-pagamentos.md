@@ -1,8 +1,10 @@
 # ADR-0021: Padrões de consistência: idempotência, outbox e máquina de estados
 
-- **Status:** Aceita
+- **Status:** Aceita · itens 2 e 4 substituídos pela [ADR-0032](0032-event-sourcing-do-pagamento.md)
 - **Data:** 2026-12-20
-- **Relacionadas:** ADR-0014, ADR-0015, ADR-0017
+- **Relacionadas:** ADR-0014, ADR-0015, ADR-0017, ADR-0032
+
+> **Nota (2026-12-20):** com a adoção de event sourcing no agregado de pagamento ([ADR-0032](0032-event-sourcing-do-pagamento.md)), o **event store passa a ser a outbox** (item 2) e o estado deixa de ser uma linha atualizada com *optimistic locking* para ser derivado dos eventos, com concorrência controlada por versão esperada do stream (item 4). Os demais itens continuam válidos.
 
 ## Contexto e problema
 
@@ -26,9 +28,9 @@ Em pagamentos, os modos de falha comuns de sistemas distribuídos (timeouts, ret
 **Escolhida: opção 1**, com estas regras (incluídas na constituição de cada repositório):
 
 1. **Chave de idempotência na API:** `Idempotency-Key` obrigatório em `POST`. Armazenado com hash do corpo e resposta; repetição com o mesmo corpo devolve a mesma resposta; com corpo diferente devolve `422`. Retenção de 24 h.
-2. **Transactional outbox:** mudança de estado e evento gravados **na mesma transação**; um relay publica no Kafka (`FOR UPDATE SKIP LOCKED`, em lotes) e marca como enviado.
+2. ~~**Transactional outbox:**~~ *(substituído pela ADR-0032: o event store é a outbox)* mudança de estado e evento gravados **na mesma transação**; um relay publica no Kafka (`FOR UPDATE SKIP LOCKED`, em lotes) e marca como enviado.
 3. **Consumidores idempotentes:** tabela `processed_events (consumer, event_id)` com constraint única, gravada na mesma transação do efeito.
-4. **Máquina de estados explícita:** transições válidas codificadas (`sealed class` + `when` exaustivo); transição inválida é ignorada e registrada (evento atrasado), nunca aplicada; *optimistic locking* por versão.
+4. **Máquina de estados explícita** *(persistência substituída pela ADR-0032: transições viram eventos; concorrência por versão esperada do stream)*: transições válidas codificadas (`sealed class` + `when` exaustivo); transição inválida é ignorada e registrada (evento atrasado), nunca aplicada; *optimistic locking* por versão.
 5. **Dinheiro em unidades mínimas** (`Long` de centavos + moeda ISO 4217); nunca ponto flutuante.
 6. **Classificação de erros de provedor:** *retentável* (timeout, 5xx) com backoff exponencial e jitter; *definitivo* (recusa) sem retentativa; *desconhecido* (timeout após envio) vai para **consulta de status** antes de qualquer nova tentativa.
 7. **Resiliência no roteamento:** timeout budget por chamada, circuit breaker por provedor, fallback para provedor secundário somente quando o erro garante que a operação não foi efetivada.

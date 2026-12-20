@@ -37,10 +37,18 @@ Estrutura inspirada no arc42. Os diagramas C4 são mantidos como código em [Lik
 
 | Container | Linguagem | Responsabilidade | Por que nesta linguagem |
 |---|---|---|---|
-| payment-orchestrator | Kotlin | API pública, máquina de estados, idempotência, roteamento e fallback entre provedores, outbox | Regras de negócio ricas; tipagem expressiva (sealed classes); ecossistema JVM corporativo |
+| payment-orchestrator | Kotlin | API pública, agregado de pagamento com **event sourcing** (decide/evolve), idempotência, roteamento e fallback, subscriptions (projeções e publicação de eventos de integração) | Regras de negócio ricas; tipagem expressiva (sealed classes); ecossistema JVM corporativo |
 | provider-gateway | Go | Adaptadores HTTP para provedores, recepção e validação (HMAC) de webhooks, deduplicação | Borda de alto throughput, baixa latência, binário pequeno |
 | provider-simulator | Go | Simular PSP e adquirentes com latência, erros, timeouts, webhooks duplicados e fora de ordem | Ferramenta de teste leve; concorrência simples |
-| reconciliation | Go | Comparar arquivo de liquidação com ledger e emitir divergências | Processamento em streaming de arquivos grandes; job curto |
+| reconciliation | Go | Comparar arquivo de liquidação com a projeção de ledger e publicar liquidações e divergências (viram eventos no stream do pagamento) | Processamento em streaming de arquivos grandes; job curto |
+
+### Componentes do payment-orchestrator (C4 nível 3)
+
+O orchestrator persiste o pagamento com **event sourcing** ([ADR-0032](../adr/0032-event-sourcing-do-pagamento.md)): o *decider* valida comandos contra o estado reidratado do stream, grava eventos com versão esperada, e *subscriptions* publicam eventos de integração e mantêm os read models.
+
+[![Componentes do payment-orchestrator](../images/c4/orchestratorComponents.png)](https://diogenesjcs.github.io/payin-architecture/#/view/orchestratorComponents/)
+
+[![Fluxo de event sourcing](../images/c4/eventSourcingFlow.png)](https://diogenesjcs.github.io/payin-architecture/#/view/eventSourcingFlow/)
 
 ## 5. Plataforma (visão de implantação)
 
@@ -71,37 +79,42 @@ sequenceDiagram
     participant P as PSP (simulado)
 
     C->>O: POST /payment-intents (Idempotency-Key)
-    O->>DB: grava intent CREATED + outbox (mesma transação)
+    O->>DB: append payment-{id} v1 PaymentInitiated
     O->>G: solicita QR dinâmico
     G->>P: cria cobrança
     P-->>G: QR + txid
     G-->>O: QR
-    O->>DB: PENDING
-    O-->>C: 201 + QR (expira em N min)
+    O->>DB: append v2 PixChargeIssued (expectedVersion=1)
+    O-->>C: 201 + QR (estado calculado do agregado)
     P->>G: webhook "pago" (HMAC, pode duplicar)
     G->>G: valida assinatura, deduplica
-    G->>K: evento ProviderPaymentConfirmed
-    K->>O: consome (idempotente)
-    O->>DB: CAPTURED + outbox
-    O->>K: PaymentCaptured (via outbox relay)
+    G->>K: ProviderPaymentConfirmed
+    K->>O: consome → comando CapturePayment (causation_id)
+    O->>DB: lê stream, decide, append v3 PaymentCaptured (expectedVersion=2)
+    Note over O,DB: duplicata: transição já aplicada → nenhum evento novo
+    DB-->>O: subscription integration-publisher
+    O->>K: PaymentCaptured.v1 (evento de integração, Avro)
+    DB-->>O: subscriptions de projeção (payment_summary, ledger)
 ```
 
 ### 6.2 Máquina de estados do pagamento
 
+O estado é **derivado** do stream de eventos (`evolve`); cada transição corresponde a um evento de domínio do catálogo da [ADR-0032](../adr/0032-event-sourcing-do-pagamento.md). Visão dinâmica interativa: [eventSourcingFlow](https://diogenesjcs.github.io/payin-architecture/#/view/eventSourcingFlow/) · componentes: [orchestratorComponents](https://diogenesjcs.github.io/payin-architecture/#/view/orchestratorComponents/)
+
 ```mermaid
 stateDiagram-v2
     [*] --> CREATED
-    CREATED --> PENDING: enviado ao provedor
-    CREATED --> FAILED: rejeitado na validação
-    PENDING --> AUTHORIZED: cartão autorizado
-    PENDING --> CAPTURED: Pix confirmado
-    PENDING --> FAILED: recusado
-    PENDING --> EXPIRED: prazo esgotado
-    AUTHORIZED --> CAPTURED: captura
-    AUTHORIZED --> CANCELED: cancelamento antes da captura
-    CAPTURED --> PARTIALLY_REFUNDED: estorno parcial
-    CAPTURED --> REFUNDED: estorno total
-    PARTIALLY_REFUNDED --> REFUNDED: estorno do saldo
+    CREATED --> PENDING: PixChargeIssued / CardAuthorizationRequested
+    CREATED --> FAILED: PaymentFailed
+    PENDING --> AUTHORIZED: PaymentAuthorized
+    PENDING --> CAPTURED: PaymentCaptured (Pix)
+    PENDING --> FAILED: PaymentFailed
+    PENDING --> EXPIRED: PaymentExpired
+    AUTHORIZED --> CAPTURED: PaymentCaptured
+    AUTHORIZED --> CANCELED: PaymentCanceled
+    CAPTURED --> PARTIALLY_REFUNDED: PaymentRefunded (parcial)
+    CAPTURED --> REFUNDED: PaymentRefunded (total)
+    PARTIALLY_REFUNDED --> REFUNDED: PaymentRefunded (saldo)
     FAILED --> [*]
     EXPIRED --> [*]
     CANCELED --> [*]
@@ -125,7 +138,11 @@ flowchart LR
 | Atributo | Cenário | Resposta esperada | Decisões relacionadas |
 |---|---|---|---|
 | Consistência | Cliente reenvia a mesma requisição 5 vezes por timeout | Uma única cobrança; mesmas respostas | [ADR-0021](../adr/0021-padroes-de-consistencia-de-pagamentos.md) |
-| Consistência | Webhook do PSP chega duplicado e fora de ordem | Estado final correto, sem transição inválida | [ADR-0021](../adr/0021-padroes-de-consistencia-de-pagamentos.md) |
+| Consistência | Webhook do PSP chega duplicado e fora de ordem | Estado final correto, sem transição inválida | [ADR-0021](../adr/0021-padroes-de-consistencia-de-pagamentos.md), [ADR-0032](../adr/0032-event-sourcing-do-pagamento.md) |
+| Consistência | Dois comandos concorrentes no mesmo pagamento (ex.: captura e cancelamento) | Um vence pela versão esperada; o outro é reavaliado sobre o novo estado | [ADR-0032](../adr/0032-event-sourcing-do-pagamento.md) |
+| Auditabilidade | Disputa sobre um pagamento de 90 dias atrás | Estado em qualquer instante reconstruído a partir do stream, com autor e causa de cada evento | [ADR-0032](../adr/0032-event-sourcing-do-pagamento.md) |
+| Evolutividade | Nova visão de dados (ex.: métricas por bandeira) | Nova projeção construída por replay, sem migração | [ADR-0032](../adr/0032-event-sourcing-do-pagamento.md) |
+| Privacidade | Pedido de exclusão de dados pessoais | Crypto-shredding: eventos íntegros, dados ilegíveis | [ADR-0032](../adr/0032-event-sourcing-do-pagamento.md) |
 | Disponibilidade | Adquirente primário fica indisponível | Circuit breaker abre e roteia para o secundário em < 2 s | [ADR-0021](../adr/0021-padroes-de-consistencia-de-pagamentos.md) |
 | Resiliência | Primário do Postgres é derrubado | Failover automático; nenhuma transação confirmada perdida | [ADR-0014](../adr/0014-postgresql-com-cloudnativepg.md) |
 | Desempenho | 200 req/s de criação de cobrança em hml | p99 < 300 ms, erros < 0,1% | [ADR-0025](../adr/0025-testes-de-carga-com-k6.md) |
@@ -141,4 +158,6 @@ flowchart LR
 | Consumo de memória excede a máquina | Perfis `core`/`full`; SonarQube e k6 sob demanda; limites de recursos em todo chart |
 | Fidelidade limitada de um cluster de nó único físico | Testes de caos focados em processos (pods, primário do banco), não em hardware |
 | Mudanças de licença em componentes open source | Preferência por projetos sob fundações neutras; alternativas registradas nas ADRs |
+| Event sourcing mal implementado (ordenação global, upcasting, projeções) | Testes de concorrência dedicados para subscriptions; revisão do catálogo de eventos em toda spec; rebuild blue/green ensaiado |
+| Atraso de projeções visível ao cliente | Leitura por id reidrata do stream; alertas de atraso por subscription |
 | Complexidade operacional alta para um único mantenedor | Fases incrementais com critério de pronto; tudo automatizado antes de avançar |

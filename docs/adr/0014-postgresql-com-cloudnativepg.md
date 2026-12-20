@@ -2,7 +2,7 @@
 
 - **Status:** Aceita
 - **Data:** 2026-12-20
-- **Relacionadas:** ADR-0021
+- **Relacionadas:** ADR-0021, ADR-0032
 
 ## Contexto e problema
 

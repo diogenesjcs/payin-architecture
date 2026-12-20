@@ -16,10 +16,12 @@ Modelo C4 mantido como código em [LikeC4](c4/) e publicado como site interativo
 |---|---|
 | [Contexto do sistema](https://diogenesjcs.github.io/payin-architecture/#/view/index/) | C4 nível 1 |
 | [Containers da Plataforma Pay-in](https://diogenesjcs.github.io/payin-architecture/#/view/payinContainers/) | C4 nível 2 |
+| [Componentes do payment-orchestrator (event sourcing)](https://diogenesjcs.github.io/payin-architecture/#/view/orchestratorComponents/) | C4 nível 3 |
 | [Plataforma de engenharia](https://diogenesjcs.github.io/payin-architecture/#/view/engineeringPlatform/) | C4 nível 2 |
 | [Observabilidade](https://diogenesjcs.github.io/payin-architecture/#/view/observability/) | C4 nível 2 |
 | [Cobrança Pix (fluxo)](https://diogenesjcs.github.io/payin-architecture/#/view/pixChargeFlow/) | Dinâmica |
 | [Cartão com fallback (fluxo)](https://diogenesjcs.github.io/payin-architecture/#/view/cardFallbackFlow/) | Dinâmica |
+| [Escrita e leitura com event sourcing (fluxo)](https://diogenesjcs.github.io/payin-architecture/#/view/eventSourcingFlow/) | Dinâmica |
 | [Do merge request ao ambiente (fluxo)](https://diogenesjcs.github.io/payin-architecture/#/view/deliveryFlow/) | Dinâmica |
 | [Implantação local](https://diogenesjcs.github.io/payin-architecture/#/view/localEnvironment/) · [payin-dev e dados](https://diogenesjcs.github.io/payin-architecture/#/view/devNamespace/) | Implantação |
 
@@ -48,6 +50,7 @@ Para editar localmente: `npm install` e `npm run c4:dev` (pré-visualização co
 | Borda | Gateway API + Envoy Gateway, cert-manager com CA local |
 | Identidade | Keycloak (OIDC/OAuth2): SSO das ferramentas e autenticação entre serviços |
 | Segredos | OpenBao + External Secrets Operator |
+| Persistência do pagamento | **Event sourcing** com event store próprio em PostgreSQL; projeções como read models |
 | Dados | PostgreSQL (CloudNativePG), Apache Kafka (Strimzi, KRaft), Valkey, Apicurio Registry (Avro) |
 | Observabilidade | OpenTelemetry (SDKs + Collector) → SigNoz |
 | Qualidade | detekt, ktlint, golangci-lint, SonarQube CE, Trivy, Gitleaks, SBOM |
@@ -58,10 +61,11 @@ Para editar localmente: `npm install` e `npm run c4:dev` (pré-visualização co
 
 1. **Tudo como código e recriável com um comando**: infraestrutura, configuração das ferramentas, dashboards, alertas.
 2. **Fidelidade corporativa acima de conveniência**: se uma empresa faria de um jeito, fazemos igual, só que menor.
-3. **Dinheiro nunca se perde e nunca é cobrado duas vezes**: idempotência, outbox e conciliação são requisitos, não extras.
-4. **Nenhum dado sensível em texto plano**: segredos fora do Git; PAN e documentos mascarados antes de qualquer log ou trace.
-5. **Observável por padrão**: todo serviço nasce emitindo traces, métricas e logs correlacionados.
-6. **Spec antes de código**: decisões em ADR, comportamento em spec, implementação guiada por tarefas.
+3. **Dinheiro nunca se perde e nunca é cobrado duas vezes**: idempotência, event sourcing e conciliação são requisitos, não extras.
+4. **O histórico é a fonte da verdade**: o estado do pagamento é derivado de eventos imutáveis, auditáveis a qualquer momento.
+5. **Nenhum dado sensível em texto plano**: segredos fora do Git; PAN e documentos mascarados antes de qualquer log ou trace.
+6. **Observável por padrão**: todo serviço nasce emitindo traces, métricas e logs correlacionados.
+7. **Spec antes de código**: decisões em ADR, comportamento em spec, implementação guiada por tarefas.
 
 ## Status
 

@@ -44,7 +44,8 @@ Formato: [MADR](https://adr.github.io/madr/) adaptado ([modelo](template.md)). C
 | [0016](0016-schemas-de-eventos-avro-apicurio.md) | Schemas de eventos em Avro com Apicurio Registry | Aceita |
 | [0017](0017-cache-e-deduplicacao-com-valkey.md) | Cache e deduplicação com Valkey | Aceita |
 | [0018](0018-simulacao-de-nuvem-s3-sqs.md) | Simulação de serviços de nuvem (S3/SQS) | Aceita |
-| [0021](0021-padroes-de-consistencia-de-pagamentos.md) | Padrões de consistência: idempotência, outbox, máquina de estados | Aceita |
+| [0021](0021-padroes-de-consistencia-de-pagamentos.md) | Padrões de consistência: idempotência, outbox, máquina de estados | Aceita · itens 2 e 4 substituídos pela 0032 |
+| [0032](0032-event-sourcing-do-pagamento.md) | Event sourcing para o estado do pagamento, com event store em PostgreSQL | Aceita |
 
 ### Aplicação
 | ADR | Decisão | Status |
