@@ -3,7 +3,7 @@
 - **Status:** Aceita
 - **Data:** 2026-12-20
 - **Substitui:** itens 2 (transactional outbox) e 4 (persistência da máquina de estados) da [ADR-0021](0021-padroes-de-consistencia-de-pagamentos.md)
-- **Relacionadas:** ADR-0014, ADR-0015, ADR-0016, ADR-0019, ADR-0020, ADR-0021
+- **Relacionadas:** ADR-0014, ADR-0015, ADR-0016, ADR-0019, ADR-0020, ADR-0021, ADR-0033
 
 ## Contexto e problema
 
@@ -109,7 +109,8 @@ Cada subscription grava seu checkpoint **na mesma transação** do efeito que pr
 | `integration-publisher` | Traduz eventos de domínio em **eventos de integração** Avro (ADR-0016) e publica no Kafka; idempotente por `event_id` | O relay da outbox: **o event store é a outbox** |
 | `projection.payment_summary` | Read model para listagens e buscas por merchant, status e período | A tabela `payments` |
 | `projection.ledger` | Lançamentos contábeis em partidas dobradas (autorizado, capturado, estornado, liquidado) | O ledger mutável |
-| `projection.provider_metrics` | Agregados por provedor para painéis e roteamento | — |
+| `projection.provider_metrics` | Agregados por provedor para o roteamento | — |
+| `projection.business_metrics` | Agregados de negócio por minuto, hora e dia para os painéis (adicionada pela [ADR-0033](0033-visualizacao-de-negocio-em-tempo-real.md)) | Painéis de negócio sobre telemetria |
 
 ### Consistência de leitura
 

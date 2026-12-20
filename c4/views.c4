@@ -6,6 +6,7 @@ views {
     include
       merchant,
       engineer,
+      businessOps,
       payin,
       eng,
       obs,
@@ -91,6 +92,25 @@ views {
     autoLayout LeftRight
   }
 
+  view businessInsights of obs.grafana {
+    title 'Visão de negócio'
+    description 'Painéis de negócio sobre projeções do event store; alertas de negócio no SigNoz'
+    include
+      obs.grafana,
+      obs.signoz,
+      obs.otelGateway,
+      obs.mailpit,
+      businessOps,
+      engineer,
+      payin.orchestrator,
+      payin.eventStore,
+      payin.readModels,
+      eng.argocd,
+      eng.keycloak
+    exclude payin.orchestrator -> payin.eventBus, payin.orchestrator -> eng.keycloak, payin.orchestrator -> payin.readModels
+    autoLayout TopBottom
+  }
+
   dynamic view pixChargeFlow {
     title 'Fluxo: cobrança Pix com confirmação assíncrona'
     description 'Idempotência na criação, webhook duplicável, outbox e consumo idempotente'
@@ -143,6 +163,24 @@ views {
     payin.orchestrator.projector -> payin.eventStore 'lê transações visíveis após checkpoint'
     payin.orchestrator.projector -> payin.readModels 'payment_summary + ledger + checkpoint (1 transação)'
     payin.orchestrator.api -> payin.readModels 'GET /payments?status=CAPTURED'
+    autoLayout LeftRight
+  }
+
+  dynamic view businessMetricsFlow {
+    title 'Fluxo: do evento ao painel de negócio'
+    description 'Projeção exata para painéis; métricas OTel aproximadas para alertas'
+
+    payin.orchestrator.eventStoreClient -> payin.eventStore 'append PaymentCaptured'
+    payin.orchestrator.decider -> obs.otelGateway 'após o append: payin.payments.captured (sem merchant)'
+    payin.orchestrator.projector -> payin.eventStore 'lê transações visíveis após checkpoint'
+    payin.orchestrator.projector -> payin.readModels 'business_metrics (minuto/hora/dia) + checkpoint'
+    obs.otelGateway -> obs.signoz 'métricas de negócio'
+    eng.argocd -> obs.grafana 'anotação: sync do orchestrator'
+    obs.grafana -> payin.readModels 'consulta a cada 5 s (serviço somente leitura)'
+    businessOps -> obs.grafana 'mapa do fluxo, funil, KPIs'
+    obs.signoz -> obs.mailpit 'alerta: aprovação < 85%'
+    engineer -> obs.grafana 'vê a queda junto da anotação do deploy'
+    obs.grafana -> obs.signoz 'detalha no trace'
     autoLayout LeftRight
   }
 

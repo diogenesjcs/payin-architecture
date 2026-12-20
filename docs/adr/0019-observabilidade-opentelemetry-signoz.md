@@ -1,8 +1,10 @@
 # ADR-0019: Observabilidade com OpenTelemetry e SigNoz
 
-- **Status:** Aceita
+- **Status:** Aceita · painéis de negócio substituídos pela [ADR-0033](0033-visualizacao-de-negocio-em-tempo-real.md)
 - **Data:** 2026-12-20
-- **Relacionadas:** ADR-0012, ADR-0025
+- **Relacionadas:** ADR-0012, ADR-0025, ADR-0033
+
+> **Nota (2026-12-20):** os **painéis de negócio** passam para o Grafana, lendo a projeção `business_metrics` ([ADR-0033](0033-visualizacao-de-negocio-em-tempo-real.md)). Os **alertas de negócio** continuam no SigNoz, a partir das métricas OTel. O restante desta ADR continua válido.
 
 ## Contexto e problema
 
@@ -44,7 +46,7 @@
 **Painéis e alertas (versionados no Git, provisionados por API)**
 
 - Técnicos: RED por endpoint, lag de consumidores Kafka, pool de conexões, réplicas do Postgres, saturação de nós.
-- Negócio: taxa de aprovação por provedor, conversão Pix (gerado → pago), latência de webhooks, fallbacks acionados, divergências de conciliação.
+- ~~Negócio~~ *(painéis substituídos pela ADR-0033; alertas permanecem aqui)*: taxa de aprovação por provedor, conversão Pix (gerado → pago), latência de webhooks, fallbacks acionados, divergências de conciliação.
 - SLOs com alertas de *burn rate* (ex.: 99,9% das criações de cobrança com sucesso e p99 < 300 ms).
 - Notificações para servidor de e-mail local (Mailpit) e webhook, simulando on-call.
 

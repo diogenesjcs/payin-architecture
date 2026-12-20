@@ -31,7 +31,7 @@ flowchart LR
 ```
 
 1. **Constituição:** escrita uma vez por repositório. Inclui os padrões da [ADR-0021](adr/0021-padroes-de-consistencia-de-pagamentos.md) (idempotência, dinheiro em unidades mínimas) e da [ADR-0032](adr/0032-event-sourcing-do-pagamento.md) (eventos imutáveis, versão esperada, separação domínio × integração), padrões de teste, segurança (nada sensível em logs) e observabilidade.
-2. **Spec:** sem nomes de tecnologia. Toda spec de pagamento lista explicitamente casos de borda (duplicidade, timeout, ordem de eventos, falha parcial, valores-limite) e o **catálogo de eventos de domínio** que a feature cria ou altera, já que eventos gravados são permanentes.
+2. **Spec:** sem nomes de tecnologia. Toda spec de pagamento lista explicitamente casos de borda (duplicidade, timeout, ordem de eventos, falha parcial, valores-limite) e o **catálogo de eventos de domínio** que a feature cria ou altera, já que eventos gravados são permanentes, e o impacto no [catálogo de métricas de negócio](business-metrics.md).
 3. **Plano:** traduz a spec para a arquitetura existente; referencia ADRs; define contratos antes do código; registra decisões locais.
 4. **Tarefas:** cada uma pequena o bastante para um commit revisável, com o teste que prova sua conclusão. Ordem: contratos → testes → implementação.
 5. **Implementação assistida:** o LLM executa uma tarefa por vez com constituição, spec e plano como contexto; a pessoa revisa cada diff.

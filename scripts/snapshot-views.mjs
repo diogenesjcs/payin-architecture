@@ -9,7 +9,7 @@ const BASE = '/payin-architecture';
 const PORT = 4789;
 const dist = path.resolve('dist');
 const out = path.resolve('docs/images/c4');
-const views = ['index', 'payinContainers', 'orchestratorComponents', 'engineeringPlatform', 'observability', 'pixChargeFlow', 'cardFallbackFlow', 'eventSourcingFlow', 'deliveryFlow', 'localEnvironment', 'devNamespace'];
+const views = ['index', 'payinContainers', 'orchestratorComponents', 'engineeringPlatform', 'observability', 'businessInsights', 'pixChargeFlow', 'cardFallbackFlow', 'eventSourcingFlow', 'businessMetricsFlow', 'deliveryFlow', 'localEnvironment', 'devNamespace'];
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.json': 'application/json', '.woff2': 'font/woff2' };
 
 const server = http.createServer((req, res) => {

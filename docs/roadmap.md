@@ -51,8 +51,9 @@ flowchart LR
 - SigNoz (Helm), OTel Collector *agent* (DaemonSet) e *gateway* com redação de dados sensíveis e tail sampling.
 - Métricas de cluster, Postgres, Kafka, Keycloak e GitLab.
 - SSO, painéis e alertas versionados; notificações no Mailpit.
+- Grafana OSS (ADR-0033): SSO pelo Keycloak, fonte PostgreSQL somente leitura, painéis carregados do Git por ConfigMap, anotações de sync do Argo CD.
 
-**Pronto quando:** logs de qualquer pod pesquisáveis; um serviço de teste instrumentado aparece no mapa de serviços com trace → logs correlacionados; alerta de teste chega ao e-mail local.
+**Pronto quando:** logs de qualquer pod pesquisáveis; um serviço de teste instrumentado aparece no mapa de serviços com trace → logs correlacionados; alerta de teste chega ao e-mail local; um painel de exemplo no Grafana é provisionado a partir do Git e mostra a anotação de um deploy.
 
 ## F5 — Golden path
 **Repositórios:** `platform/ci-templates`, `platform/charts`, `libs/kotlin-commons`, serviços *hello* · ADRs 0020, 0022–0024, 0027, 0029
@@ -74,25 +75,25 @@ flowchart LR
 **Pronto quando:** pipeline reprova automaticamente um hello com regressão de latência injetada, quebra de contrato ou CVE crítica.
 
 ## F7 — Domínio pay-in
-**Repositórios:** `services/*`, `contracts/*` · ADRs 0015, 0016, 0020–0022
+**Repositórios:** `services/*`, `contracts/*` · ADRs 0015, 0016, 0020–0022, 0032, 0033
 
 | # | Feature | Serviço(s) | Destaques |
 |---|---|---|---|
 | 7.0 | Event store e Decider | kotlin-commons | Append com versão esperada, leitura de stream, subscriptions com visibilidade por transação, checkpoints, upcasters; testes de concorrência |
 | 7.1 | Cobrança Pix com idempotência | orchestrator | Agregado com event sourcing (decide/evolve), `Idempotency-Key`, reidratação por id |
 | 7.2 | Simulador de PSP e recepção de webhooks | simulator, gateway | HMAC, deduplicação, falhas injetáveis |
-| 7.3 | Subscriptions: publicação de integração e projeções | orchestrator, gateway | Event store como outbox, eventos de integração Avro, `payment_summary`, trace ponta a ponta |
+| 7.3 | Subscriptions: publicação de integração e projeções | orchestrator, gateway | Event store como outbox, eventos de integração Avro, `payment_summary`, `business_metrics` e primeiro mapa de fluxo no Grafana, trace ponta a ponta |
 | 7.4 | Cartão: autorização, captura e estorno parcial | orchestrator, gateway | Invariantes com property testing |
 | 7.5 | Roteamento e fallback entre adquirentes | orchestrator | Circuit breaker, timeout budget, consulta de status |
 | 7.6 | Expiração de cobranças Pix | orchestrator | Jobs agendados idempotentes |
 | 7.7 | Conciliação diária | reconciliation, orchestrator | Streaming do S3 contra a projeção `ledger`; `SettlementConfirmed` e divergências gravadas no stream |
 | 7.7b | Ledger em partidas dobradas | orchestrator | Projeção `ledger` com invariantes (débitos = créditos) |
 | 7.8 | Webhooks para clientes (merchants) | orchestrator | Retentativas com backoff, assinatura, DLQ |
-| 7.9 | SLOs e painéis de negócio | todos | Burn rate, taxa de aprovação, conversão Pix, atraso de projeções |
+| 7.9 | Visão de negócio e SLOs | todos | Painéis completos (mapa, funil, KPIs, saúde dos dados), métricas OTel do catálogo, alertas de negócio e burn rate no SigNoz, teste projeção × ledger × OTel |
 | 7.10 | Evolução de eventos e rebuild | orchestrator | Upcasting de evento v1→v2, rebuild blue/green de projeção, consulta temporal |
 | 7.11 | Dados pessoais e crypto-shredding | orchestrator | Cofre de PII com chave por titular (transit), exclusão por destruição de chave |
 
-**Pronto quando:** cenários de carga e caos em hml terminam com zero cobranças duplicadas, zero eventos perdidos, projeções reconstruídas idênticas às originais e conciliação sem divergências não explicadas.
+**Pronto quando:** cenários de carga e caos em hml terminam com zero cobranças duplicadas, zero eventos perdidos, projeções reconstruídas idênticas às originais, conciliação sem divergências não explicadas e totais dos painéis de negócio idênticos ao ledger.
 
 ## F8 — Evoluções (backlog)
 
@@ -102,6 +103,7 @@ flowchart LR
 - Credenciais dinâmicas de banco via cofre.
 - Bot de atualização de dependências (Renovate).
 - Visualização por eBPF como complemento à observabilidade.
+- Torre de controle própria: app web que anima o modelo C4 com eventos ao vivo (alternativa ao mapa do Grafana, ADR-0033).
 - Ambiente `payin-prd` simulado com aprovação por grupo distinto.
 
 ## Orçamento de recursos
@@ -117,10 +119,11 @@ Estimativas para planejamento; valores reais medidos e registrados ao fim de cad
 | Kafka (1 broker / 3 brokers) + Apicurio | 1,8 GB | 4,5 GB |
 | Valkey + LocalStack | 0,6 GB | 0,6 GB |
 | SigNoz (ClickHouse, query, collector) + OTel | 3,5 GB | 4 GB |
+| Grafana (visão de negócio) | 0,3 GB | 0,3 GB |
 | Serviços (dev / dev+hml) | 1,5 GB | 3 GB |
 | Jobs de CI (pico) | 2 GB | 3 GB |
 | SonarQube + Pact Broker | — | 2,8 GB |
 | k6 (durante testes) | — | 1 GB |
-| **Total estimado** | **~18 GB** | **~29 GB** |
+| **Total estimado** | **~18,5 GB** | **~29,5 GB** |
 
 O perfil `full` excede os 24 GB do WSL se tudo rodar ao mesmo tempo: SonarQube e k6 rodam em janelas diferentes, e o hml só sobe quando for usado. **Gatilho:** se o uso medido no `core` passar de 20 GB, aplicar as alternativas leves registradas nas ADRs (k3d no lugar de kind; retenção menor no SigNoz).

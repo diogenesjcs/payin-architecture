@@ -41,6 +41,7 @@ deployment {
           instanceOf obs.otelAgent
           instanceOf obs.otelGateway
           instanceOf obs.signoz
+          instanceOf obs.grafana
         }
 
         namespace dev 'payin-dev' {

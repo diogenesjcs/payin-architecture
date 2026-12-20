@@ -9,6 +9,10 @@ model {
     description 'Desenvolve, revisa, implanta e opera a plataforma (dev e on-call)'
   }
 
+  businessOps = actor 'Operação de pagamentos' {
+    description 'Acompanha volume, aprovação, funil e conciliação em tempo real e no histórico'
+  }
+
   // ── Sistemas externos (simulados localmente) ───────────────────────────────
   psp = externalSystem 'Provedor Pix (PSP)' {
     #simulated
@@ -75,7 +79,7 @@ model {
 
       projector = component 'Projector' {
         technology 'Subscriptions'
-        description 'Mantém read models (payment_summary, ledger, provider_metrics) com checkpoint na mesma transação'
+        description 'Mantém read models (payment_summary, ledger, provider_metrics, business_metrics) com checkpoint na mesma transação'
       }
     }
 
@@ -104,7 +108,7 @@ model {
 
     readModels = database 'Read models' {
       technology 'PostgreSQL · CloudNativePG'
-      description 'Projeções (payment_summary, ledger, provider_metrics), checkpoints e chaves de idempotência'
+      description 'Projeções (payment_summary, ledger, provider_metrics), agregados de negócio (analytics), checkpoints e chaves de idempotência'
     }
 
     piiVault = database 'Cofre de PII' {
@@ -185,7 +189,7 @@ model {
 
   // ── Observabilidade ────────────────────────────────────────────────────────
   obs = system 'Observabilidade' {
-    description 'Traces, métricas e logs correlacionados via OpenTelemetry'
+    description 'Telemetria via OpenTelemetry e visão de negócio sobre projeções'
 
     otelAgent = tool 'OTel Collector (agent)' {
       technology 'DaemonSet'
@@ -200,6 +204,11 @@ model {
     signoz = webapp 'SigNoz' {
       technology 'ClickHouse'
       description 'APM, mapa de serviços, logs, infraestrutura, alertas e SLOs'
+    }
+
+    grafana = webapp 'Grafana' {
+      technology 'Grafana OSS · Canvas'
+      description 'Visão de negócio: mapa do fluxo, funil e KPIs em tempo real e histórico, a partir das projeções'
     }
 
     mailpit = tool 'Mailpit' {
@@ -294,4 +303,13 @@ model {
   obs.signoz -> obs.mailpit 'alertas'
   obs.signoz -[auth]-> eng.keycloak 'SSO'
   engineer -> obs.signoz 'investiga incidentes'
+  payin.orchestrator.decider -[telemetry]-> obs.otelGateway 'métricas de negócio (contadores após append confirmado)'
+  obs.grafana -> payin.readModels 'lê agregados de negócio e atraso das projeções' {
+    technology 'SQL · serviço somente leitura'
+  }
+  obs.grafana -> obs.signoz 'links de detalhamento'
+  obs.grafana -[auth]-> eng.keycloak 'SSO'
+  eng.argocd -> obs.grafana 'anotações de deploy'
+  businessOps -> obs.grafana 'acompanha KPIs e funil'
+  engineer -> obs.grafana 'correlaciona negócio e deploys'
 }

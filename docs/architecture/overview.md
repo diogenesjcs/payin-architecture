@@ -60,7 +60,7 @@ Detalhes: [plataforma de engenharia](https://diogenesjcs.github.io/payin-archite
 
 O **plano corporativo** fica fora do cluster de propósito: em empresas, SCM, IdP e cofre de segredos são serviços centrais, compartilhados por vários clusters, e não vivem no cluster de aplicação ([ADR-0003](../adr/0003-ambiente-local-com-fidelidade-corporativa.md)).
 
-DNS: `*.localtest.me` resolve para `127.0.0.1`; ex.: `gitlab.localtest.me`, `sso.localtest.me`, `argocd.localtest.me`, `signoz.localtest.me`, `api.dev.localtest.me`.
+DNS: `*.localtest.me` resolve para `127.0.0.1`; ex.: `gitlab.localtest.me`, `sso.localtest.me`, `argocd.localtest.me`, `signoz.localtest.me`, `insights.localtest.me`, `api.dev.localtest.me`.
 
 ## 6. Fluxos principais
 
@@ -133,6 +133,21 @@ flowchart LR
     smoke --> promo{"promover<br/>hml?"} --> load["teste de carga k6<br/>thresholds p99/erros"]
 ```
 
+### 6.4 Visão de negócio em tempo real e histórica
+
+O SigNoz mostra a saúde técnica. A visão de negócio ([ADR-0033](../adr/0033-visualizacao-de-negocio-em-tempo-real.md)) vem de uma projeção do event store (`business_metrics`), exata e reconstruível, exibida no Grafana. Os alertas de negócio continuam no SigNoz, a partir de métricas OTel. Indicadores e definições estão no [catálogo de métricas de negócio](../business-metrics.md).
+
+[![Visão de negócio](../images/c4/businessInsights.png)](https://diogenesjcs.github.io/payin-architecture/#/view/businessInsights/)
+
+[![Fluxo das métricas de negócio](../images/c4/businessMetricsFlow.png)](https://diogenesjcs.github.io/payin-architecture/#/view/businessMetricsFlow/)
+
+| Painel | Pergunta que responde |
+|---|---|
+| Mapa do fluxo de negócio | Como está o sistema agora? Volume e aprovação em cada caminho merchant → orquestrador → provedores → conciliação |
+| Funil do pagamento | Onde os pagamentos param ou se perdem? |
+| KPIs com histórico | Como hoje se compara com ontem e com a semana passada? Algum merchant ou provedor fora do padrão? |
+| Saúde dos dados | Os números estão atualizados? Atraso de cada projeção |
+
 ## 7. Atributos de qualidade
 
 | Atributo | Cenário | Resposta esperada | Decisões relacionadas |
@@ -146,6 +161,8 @@ flowchart LR
 | Disponibilidade | Adquirente primário fica indisponível | Circuit breaker abre e roteia para o secundário em < 2 s | [ADR-0021](../adr/0021-padroes-de-consistencia-de-pagamentos.md) |
 | Resiliência | Primário do Postgres é derrubado | Failover automático; nenhuma transação confirmada perdida | [ADR-0014](../adr/0014-postgresql-com-cloudnativepg.md) |
 | Desempenho | 200 req/s de criação de cobrança em hml | p99 < 300 ms, erros < 0,1% | [ADR-0025](../adr/0025-testes-de-carga-com-k6.md) |
+| Visibilidade de negócio | Taxa de aprovação do adquirente A cai após um deploy | Queda visível no mapa em segundos, com a anotação do deploy no mesmo gráfico; alerta no e-mail local em até 5 min | [ADR-0033](../adr/0033-visualizacao-de-negocio-em-tempo-real.md) |
+| Exatidão | TPV do painel comparado ao ledger ao fim do dia | Valores idênticos (mesma fonte de eventos) | [ADR-0033](../adr/0033-visualizacao-de-negocio-em-tempo-real.md) |
 | Observabilidade | Incidente de latência | Do alerta ao trace e aos logs da requisição em < 3 cliques | [ADR-0019](../adr/0019-observabilidade-opentelemetry-signoz.md) |
 | Segurança | Token de serviço vazado | Expira em minutos; escopo mínimo; segredo rotacionável no cofre | [ADR-0011](../adr/0011-identidade-com-keycloak.md), [ADR-0013](../adr/0013-segredos-com-openbao-e-external-secrets.md) |
 | Segurança | Log com número de cartão | Mascarado no Collector antes de persistir | [ADR-0019](../adr/0019-observabilidade-opentelemetry-signoz.md) |
@@ -159,5 +176,6 @@ flowchart LR
 | Fidelidade limitada de um cluster de nó único físico | Testes de caos focados em processos (pods, primário do banco), não em hardware |
 | Mudanças de licença em componentes open source | Preferência por projetos sob fundações neutras; alternativas registradas nas ADRs |
 | Event sourcing mal implementado (ordenação global, upcasting, projeções) | Testes de concorrência dedicados para subscriptions; revisão do catálogo de eventos em toda spec; rebuild blue/green ensaiado |
+| Painel de negócio parado parecendo sistema saudável | Painel de atraso das projeções no topo de todo painel ao vivo; alertas independentes via métricas OTel |
 | Atraso de projeções visível ao cliente | Leitura por id reidrata do stream; alertas de atraso por subscription |
 | Complexidade operacional alta para um único mantenedor | Fases incrementais com critério de pronto; tudo automatizado antes de avançar |

@@ -36,6 +36,11 @@
 | **Snapshot** | Estado materializado em uma versão do stream para acelerar a reidratação |
 | **Evento de domínio × de integração** | Interno ao serviço, guardado no event store × contrato público publicado no Kafka |
 | **Crypto-shredding** | Tornar dados ilegíveis destruindo a chave usada para cifrá-los |
+| **TPV** | Total payment volume: valor total processado em um período (capturado menos estornado) |
+| **Taxa de aprovação** | Proporção de tentativas autorizadas sobre autorizadas mais recusadas |
+| **Conversão Pix** | Proporção de cobranças Pix emitidas que foram pagas |
+| **Ticket médio** | TPV dividido pela quantidade de pagamentos |
+| **Cardinalidade (métricas)** | Número de combinações distintas de atributos de uma métrica; alta cardinalidade encarece e degrada o backend |
 | **Idempotência** | Propriedade de uma operação poder ser repetida sem efeito adicional |
 | **Transactional outbox** | Gravação do evento na mesma transação da mudança de estado, publicado depois por um relay |
 | **At-least-once** | Garantia de entrega em que mensagens podem chegar mais de uma vez |

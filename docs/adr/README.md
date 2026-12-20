@@ -57,7 +57,8 @@ Formato: [MADR](https://adr.github.io/madr/) adaptado ([modelo](template.md)). C
 ### Qualidade e operação
 | ADR | Decisão | Status |
 |---|---|---|
-| [0019](0019-observabilidade-opentelemetry-signoz.md) | Observabilidade com OpenTelemetry e SigNoz | Aceita |
+| [0019](0019-observabilidade-opentelemetry-signoz.md) | Observabilidade com OpenTelemetry e SigNoz | Aceita · painéis de negócio substituídos pela 0033 |
+| [0033](0033-visualizacao-de-negocio-em-tempo-real.md) | Visualização de negócio em tempo real e histórica com Grafana sobre projeções | Aceita |
 | [0024](0024-qualidade-e-seguranca-no-pipeline.md) | Quality gates e segurança no pipeline | Aceita |
 | [0025](0025-testes-de-carga-com-k6.md) | Testes de carga com k6 | Aceita |
 | [0026](0026-estrategia-de-testes-e-contratos.md) | Estratégia de testes e testes de contrato com Pact | Aceita |

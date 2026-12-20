@@ -19,6 +19,7 @@ Modelo C4 mantido como código em [LikeC4](c4/) e publicado como site interativo
 | [Componentes do payment-orchestrator (event sourcing)](https://diogenesjcs.github.io/payin-architecture/#/view/orchestratorComponents/) | C4 nível 3 |
 | [Plataforma de engenharia](https://diogenesjcs.github.io/payin-architecture/#/view/engineeringPlatform/) | C4 nível 2 |
 | [Observabilidade](https://diogenesjcs.github.io/payin-architecture/#/view/observability/) | C4 nível 2 |
+| [Visão de negócio](https://diogenesjcs.github.io/payin-architecture/#/view/businessInsights/) | C4 nível 2 |
 | [Cobrança Pix (fluxo)](https://diogenesjcs.github.io/payin-architecture/#/view/pixChargeFlow/) | Dinâmica |
 | [Cartão com fallback (fluxo)](https://diogenesjcs.github.io/payin-architecture/#/view/cardFallbackFlow/) | Dinâmica |
 | [Escrita e leitura com event sourcing (fluxo)](https://diogenesjcs.github.io/payin-architecture/#/view/eventSourcingFlow/) | Dinâmica |
@@ -34,6 +35,7 @@ Para editar localmente: `npm install` e `npm run c4:dev` (pré-visualização co
 | [Modelo C4 (LikeC4)](c4/) | Fonte única dos diagramas: elementos, relacionamentos, visões e implantação |
 | [Visão de arquitetura](docs/architecture/overview.md) | Objetivos, restrições, contexto, containers, fluxos principais e atributos de qualidade |
 | [Registro de decisões (ADRs)](docs/adr/README.md) | Cada decisão com contexto, opções avaliadas, prós e contras e consequências |
+| [Métricas de negócio](docs/business-metrics.md) | Catálogo de indicadores: definição exata, métrica de alerta, dimensões e alertas |
 | [Roadmap](docs/roadmap.md) | Fases de construção, critérios de pronto e orçamento de recursos |
 | [Processo SDD](docs/sdd-process.md) | Como especificações guiam o desenvolvimento assistido por LLM |
 | [Glossário](docs/glossary.md) | Termos de pagamentos e de plataforma |
@@ -52,7 +54,8 @@ Para editar localmente: `npm install` e `npm run c4:dev` (pré-visualização co
 | Segredos | OpenBao + External Secrets Operator |
 | Persistência do pagamento | **Event sourcing** com event store próprio em PostgreSQL; projeções como read models |
 | Dados | PostgreSQL (CloudNativePG), Apache Kafka (Strimzi, KRaft), Valkey, Apicurio Registry (Avro) |
-| Observabilidade | OpenTelemetry (SDKs + Collector) → SigNoz |
+| Observabilidade | OpenTelemetry (SDKs + Collector) → SigNoz (técnica e alertas) |
+| Visão de negócio | Grafana OSS sobre a projeção `business_metrics`: mapa do fluxo, funil e KPIs em tempo real e histórico |
 | Qualidade | detekt, ktlint, golangci-lint, SonarQube CE, Trivy, Gitleaks, SBOM |
 | Testes | JUnit 5/Kotest, Testcontainers, Pact, k6 |
 | IaC | OpenTofu + Taskfile |
