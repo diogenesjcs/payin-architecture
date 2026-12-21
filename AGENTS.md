@@ -67,7 +67,7 @@ gh issue view <n> --repo diogenesjcs/payin-architecture --comments
     - verifique o critério de pronto da fase no roadmap;
     - registre os valores medidos na tabela de orçamento do roadmap;
     - feche o milestone;
-    - a etapa `F(n+1).0` da fase seguinte cria as issues dessa fase.
+    - crie a issue `F(n+1).0` (modelo `etapa`) no milestone seguinte; é ela que fixa as versões e cria as demais issues da fase.
 
 ## Validar e publicar este repositório
 
