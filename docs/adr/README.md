@@ -54,7 +54,8 @@ Formato: [MADR](https://adr.github.io/madr/) adaptado ([modelo](template.md)). C
 ### Aplicação
 | ADR | Decisão | Status |
 |---|---|---|
-| [0020](0020-stack-kotlin-spring-boot.md) | Serviços de domínio em Kotlin com Spring Boot | Aceita |
+| [0020](0020-stack-kotlin-spring-boot.md) | Serviços de domínio em Kotlin com Spring Boot | Aceita · distribuição do JDK na 0038 |
+| [0038](0038-distribuicao-do-jdk.md) | Eclipse Temurin como distribuição do JDK | Aceita |
 | [0022](0022-stack-go.md) | Serviços de borda e jobs em Go, biblioteca padrão primeiro | Aceita |
 | [0023](0023-build-de-imagens-jib-ko.md) | Imagens sem Dockerfile: Jib (Kotlin) e ko (Go) | Aceita |
 

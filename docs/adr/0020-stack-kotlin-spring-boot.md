@@ -4,6 +4,8 @@
 - **Data:** 2026-12-20
 - **Relacionadas:** ADR-0021, ADR-0022, ADR-0023
 
+> **Nota (2026-12-21):** a distribuição do JDK é o Eclipse Temurin ([ADR-0038](0038-distribuicao-do-jdk.md)).
+
 ## Contexto e problema
 
 O núcleo de pagamentos (orchestrator) concentra regras de negócio, máquina de estados, transações e integrações. É preciso definir framework, runtime e build para os serviços Kotlin, que são a maioria.
