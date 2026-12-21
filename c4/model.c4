@@ -146,6 +146,11 @@ model {
       description 'SDD: constituição, spec, clarify, plano, checklist, tarefas, analyze, implement e converge'
     }
 
+    hostEdge = tool 'Borda do host' {
+      technology 'Traefik · portas 80/443'
+      description 'Termina TLS do plano corporativo e repassa o resto ao cluster por SNI (ADR-0037)'
+    }
+
     gitlab = tool 'GitLab CE' {
       technology 'Repos · CI · Container/Package Registry'
       description 'Fonte da verdade do código e das pipelines'
@@ -284,6 +289,10 @@ model {
   eng.externalSecrets -> payin 'injeta Secrets'
 
   // ── Relacionamentos: entrega ───────────────────────────────────────────────
+  engineer -> eng.hostEdge 'HTTPS *.localtest.me'
+  eng.hostEdge -> eng.gitlab 'TLS com CA local'
+  eng.hostEdge -> eng.keycloak 'TLS com CA local'
+  eng.hostEdge -> payin.edge 'repasse por SNI (:8443)'
   engineer -> eng.specKit 'especifica e implementa features (portões obrigatórios)'
   eng.specKit -> eng.gitlab 'specs versionadas em specs/NNN; preset fixado por tag'
   eng.runner -> eng.gitlab 'spec-check: spec, clarify, checklists, tarefas, converge'

@@ -1,8 +1,10 @@
 # ADR-0005: SCM e CI com GitLab CE self-hosted, espelhado no GitHub
 
-- **Status:** Aceita
+- **Status:** Aceita · bootstrap na [ADR-0035](0035-bootstrap-e-acompanhamento-de-etapas.md)
 - **Data:** 2026-12-20
-- **Relacionadas:** ADR-0003, ADR-0006, ADR-0029
+- **Relacionadas:** ADR-0003, ADR-0006, ADR-0029, ADR-0035
+
+> **Nota (2026-12-21):** até a etapa F1.8, `payin-architecture` e `payin-infra` vivem no GitHub, porque o GitLab ainda não existe. Na F1.8 eles são importados para o GitLab, com issues e milestones, e a direção do espelhamento passa a ser a desta ADR ([ADR-0035](0035-bootstrap-e-acompanhamento-de-etapas.md)).
 
 ## Contexto e problema
 

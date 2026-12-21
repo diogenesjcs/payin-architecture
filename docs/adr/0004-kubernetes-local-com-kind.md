@@ -1,8 +1,10 @@
 # ADR-0004: Kubernetes local com kind
 
-- **Status:** Aceita
+- **Status:** Aceita · mapeamento de portas alterado pela [ADR-0037](0037-borda-do-host.md)
 - **Data:** 2026-12-20
-- **Relacionadas:** ADR-0003
+- **Relacionadas:** ADR-0003, ADR-0037
+
+> **Nota (2026-12-21):** a porta 443 do nó de gateway passa a ser mapeada para a porta **8443** do host, e o Traefik do plano corporativo repassa ao kind, por SNI, todo endereço que não é corporativo ([ADR-0037](0037-borda-do-host.md)). O restante desta ADR continua válido.
 
 ## Contexto e problema
 

@@ -36,7 +36,10 @@ Para editar localmente: `npm install` e `npm run c4:dev` (pré-visualização co
 | [Visão de arquitetura](docs/architecture/overview.md) | Objetivos, restrições, contexto, containers, fluxos principais e atributos de qualidade |
 | [Registro de decisões (ADRs)](docs/adr/README.md) | Cada decisão com contexto, opções avaliadas, prós e contras e consequências |
 | [Métricas de negócio](docs/business-metrics.md) | Catálogo de indicadores: definição exata, métrica de alerta, dimensões e alertas |
-| [Roadmap](docs/roadmap.md) | Fases de construção, critérios de pronto e orçamento de recursos |
+| [Roadmap](docs/roadmap.md) | Fases de construção, etapas, critérios de pronto e orçamento de recursos |
+| [Acompanhamento](https://github.com/diogenesjcs/payin-architecture/milestones) | Milestones (fases) e issues (etapas): onde o trabalho está e o que vem a seguir |
+| [Convenções](docs/conventions.md) | Endereços, portas, repositórios, namespaces, nomes de artefatos e segredos locais |
+| [AGENTS.md](AGENTS.md) | Regras e protocolo de sessão para agentes de código |
 | [Processo SDD](docs/sdd-process.md) | Passo a passo com GitHub Spec Kit: instalação, portões, preset, CI e defeitos |
 | [Glossário](docs/glossary.md) | Termos de pagamentos e de plataforma |
 
@@ -49,7 +52,7 @@ Para editar localmente: `npm install` e `npm run c4:dev` (pré-visualização co
 | SCM / CI | GitLab CE self-hosted, GitLab Runner (executor Kubernetes), espelhamento para GitHub |
 | CD | Argo CD (GitOps) + Helm |
 | Runtime | Kubernetes local com kind (1 control-plane + 2 workers) sobre WSL2 |
-| Borda | Gateway API + Envoy Gateway, cert-manager com CA local |
+| Borda | Traefik no host (plano corporativo e repasse por SNI) + Gateway API com Envoy Gateway no cluster, cert-manager com CA local |
 | Identidade | Keycloak (OIDC/OAuth2): SSO das ferramentas e autenticação entre serviços |
 | Segredos | OpenBao + External Secrets Operator |
 | Persistência do pagamento | **Event sourcing** com event store próprio em PostgreSQL; projeções como read models |

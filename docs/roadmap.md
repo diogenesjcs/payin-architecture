@@ -2,30 +2,55 @@
 
 Cada fase só começa quando a anterior cumpre seu **critério de pronto**. Toda fase é especificada em SDD (spec → plano → tarefas) no repositório onde será implementada.
 
+**Execução em etapas** ([ADR-0035](adr/0035-bootstrap-e-acompanhamento-de-etapas.md)): cada fase é um milestone e cada etapa, do tamanho de uma sessão, é uma issue com pré-requisitos, verificação e critério de saída. O progresso fica no tracker ([milestones](https://github.com/diogenesjcs/payin-architecture/milestones) até a etapa F1.8; depois, no GitLab), e o protocolo de sessão está no [AGENTS.md](../AGENTS.md). As etapas de F0 e F1 já estão criadas; as das demais fases são criadas pela etapa `Fn.0` de cada uma, que também fixa as versões ([ADR-0036](adr/0036-politica-de-versoes.md)).
+
 ```mermaid
 flowchart LR
     F0["F0<br/>Estação"] --> F1["F1<br/>Plano corporativo"] --> F2["F2<br/>Cluster e GitOps"] --> F3["F3<br/>Dados"] --> F4["F4<br/>Observabilidade"] --> F5["F5<br/>Golden path"] --> F6["F6<br/>Qualidade"] --> F7["F7<br/>Domínio pay-in"] --> F8["F8<br/>Evoluções"]
 ```
 
 ## F0 — Estação de trabalho
-**Repositório:** `platform/infra`
+**Repositório:** `payin-infra` no GitHub (vira `platform/infra` na etapa F1.8)
 
 - Distro Ubuntu 24.04 no WSL2; `.wslconfig` com 24 GB e swap.
-- Ferramentas versionadas: kind, kubectl, helm, k9s, task, OpenTofu, mkcert, JDK 25, Go, Gradle, k6, cliente do cofre.
+- Ferramentas versionadas em `mise.toml` (ADR-0036): kind, kubectl, helm, k9s, task, OpenTofu, mkcert, JDK 25, Go, Gradle, k6, cliente do cofre, `gh` e `glab`.
 - SDD: Python 3.11+, `uv`, Spec Kit (`specify-cli` v1.5.1) e Claude Code (ADR-0034).
 - `task doctor`: valida versões (inclusive `specify version`), memória disponível, portas livres e acesso ao Docker.
 
 **Pronto quando:** `task doctor` passa em uma máquina limpa seguindo só o README.
 
-## F1 — Plano corporativo
-**Repositório:** `platform/infra` · ADRs 0003, 0005, 0010, 0011, 0013, 0028
+| Etapa | Entrega | Depende do usuário |
+|---|---|---|
+| F0.1 | Distro Ubuntu 24.04 no WSL2, `.wslconfig` com 24 GB e swap, integração com o Docker Desktop | Aprovação (reinicia WSL e Docker Desktop); criar o usuário Linux |
+| F0.2 | Ferramentas de SDD no WSL, repositório `payin-infra` com Spec Kit, constituição de infraestrutura e `AGENTS.md` | Aprovação para criar o repositório; `gh auth login` dentro do WSL |
+| F0.3 | `mise.toml` com as ferramentas fixadas; `Taskfile.yml` com `task tools` | — |
+| F0.4 | `task doctor` e validação numa distro temporária limpa | Aprovação para criar e remover a distro temporária |
 
+## F1 — Plano corporativo
+**Repositório:** `payin-infra` (GitHub até a F1.8) · ADRs 0003, 0005, 0010, 0011, 0013, 0028, 0035, 0037
+
+- Borda do host com Traefik: TLS do plano corporativo e repasse por SNI ao kind (ADR-0037).
 - Compose: GitLab CE (registry e packages habilitados, tuning de memória), Keycloak, OpenBao (unseal automatizado), Mailpit.
 - CA local e certificados para `*.localtest.me`.
 - OpenTofu: realms/clients/grupos no Keycloak; grupos/projetos/proteções/mirrors no GitLab; políticas no OpenBao.
 - SSO do GitLab via Keycloak.
 
+- Migração para o GitLab: `payin-architecture` e `payin-infra` importados com issues e milestones; push mirror para o GitHub; estado do OpenTofu no GitLab (ADR-0035).
+
 **Pronto quando:** login único no GitLab via Keycloak; `task down && task up:corp` recria tudo sem passos manuais; mirror para o GitHub funcionando.
+
+| Etapa | Entrega | Depende do usuário |
+|---|---|---|
+| F1.0 | Versões fixadas dos componentes da fase; decisões abertas confirmadas | — |
+| F1.1 | `task secrets:init`, CA local, Traefik com Mailpit como primeiro destino | Confiar na CA local no Windows (aprovação) |
+| F1.2 | GitLab CE com registry, packages, SSH e tuning de memória | — |
+| F1.3 | Keycloak com banco próprio | — |
+| F1.4 | OpenBao com unseal automatizado | — |
+| F1.5 | OpenTofu do Keycloak: realms `corp` e `payin`, grupos, clients das ferramentas | — |
+| F1.6 | SSO do GitLab pelo Keycloak; OpenTofu do GitLab: grupos, projetos e proteções | — |
+| F1.7 | OpenTofu do OpenBao: engines, políticas e login OIDC | — |
+| F1.8 | Migração para o GitLab e push mirror para o GitHub | Token do GitHub para o mirror; aprovação para desativar issues no GitHub |
+| F1.9 | Recriação do zero sem passos manuais; memória medida; fase fechada | — |
 
 ## F2 — Cluster base e GitOps
 **Repositórios:** `platform/infra`, `platform/gitops` · ADRs 0004, 0006, 0007, 0008, 0009, 0010, 0013

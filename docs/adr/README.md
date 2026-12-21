@@ -14,12 +14,14 @@ Formato: [MADR](https://adr.github.io/madr/) adaptado ([modelo](template.md)). C
 | [0034](0034-sdd-com-github-spec-kit.md) | SDD com GitHub Spec Kit, preset da organização e portões obrigatórios | Aceita |
 | [0003](0003-ambiente-local-com-fidelidade-corporativa.md) | Ambiente local em dois planos: corporativo e runtime | Aceita |
 | [0031](0031-diagramas-como-codigo-com-likec4.md) | Diagramas de arquitetura como código com LikeC4 | Aceita |
+| [0035](0035-bootstrap-e-acompanhamento-de-etapas.md) | Bootstrap no GitHub e acompanhamento por milestones e issues | Aceita |
+| [0036](0036-politica-de-versoes.md) | Versões fixadas no código, verificadas na entrada de cada fase | Aceita |
 
 ### Plataforma e entrega
 | ADR | Decisão | Status |
 |---|---|---|
-| [0004](0004-kubernetes-local-com-kind.md) | Kubernetes local com kind | Aceita |
-| [0005](0005-scm-e-ci-com-gitlab.md) | SCM e CI com GitLab CE self-hosted, espelhado no GitHub | Aceita |
+| [0004](0004-kubernetes-local-com-kind.md) | Kubernetes local com kind | Aceita · portas na 0037 |
+| [0005](0005-scm-e-ci-com-gitlab.md) | SCM e CI com GitLab CE self-hosted, espelhado no GitHub | Aceita · bootstrap na 0035 |
 | [0006](0006-gitlab-runner-executor-kubernetes.md) | GitLab Runner com executor Kubernetes | Aceita |
 | [0007](0007-cd-gitops-com-argo-cd.md) | Entrega contínua por GitOps com Argo CD | Aceita |
 | [0008](0008-empacotamento-com-helm.md) | Empacotamento de aplicações com Helm | Aceita |
@@ -32,6 +34,7 @@ Formato: [MADR](https://adr.github.io/madr/) adaptado ([modelo](template.md)). C
 |---|---|---|
 | [0009](0009-borda-gateway-api-envoy-gateway.md) | Borda com Gateway API e Envoy Gateway | Aceita |
 | [0010](0010-tls-e-dns-locais.md) | TLS com cert-manager e CA local; DNS via localtest.me | Aceita |
+| [0037](0037-borda-do-host.md) | Borda única no host para os dois planos (Traefik com repasse por SNI) | Aceita |
 | [0011](0011-identidade-com-keycloak.md) | Identidade centralizada com Keycloak | Aceita |
 | [0012](0012-autenticacao-entre-servicos.md) | Autenticação entre serviços com OAuth2 client credentials | Aceita |
 | [0013](0013-segredos-com-openbao-e-external-secrets.md) | Segredos com OpenBao e External Secrets Operator | Aceita |

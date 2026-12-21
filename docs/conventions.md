@@ -1,0 +1,115 @@
+# Convenções da plataforma
+
+Nomes, endereços e locais que vários repositórios precisam usar igual. Cada item cita a decisão de origem. Se algo não está aqui, a regra é: **decida na etapa `Fn.0` da fase que precisar e registre aqui no mesmo MR**, em vez de inventar na implementação.
+
+## 1. Endereços e portas
+
+DNS: `*.localtest.me` resolve para `127.0.0.1`, sem configuração local ([ADR-0010](adr/0010-tls-e-dns-locais.md)). A borda do host decide para qual plano cada endereço vai ([ADR-0037](adr/0037-borda-do-host.md)).
+
+### Plano corporativo (compose, TLS terminado no Traefik)
+
+| Endereço | Ferramenta | Fase | Perfil |
+|---|---|---|---|
+| `https://gitlab.localtest.me` | GitLab CE | F1 | core |
+| `https://registry.localtest.me` | Container Registry do GitLab | F1 | core |
+| `ssh://git@gitlab.localtest.me:2222` | SSH do GitLab | F1 | core |
+| `https://sso.localtest.me` | Keycloak | F1 | core |
+| `https://vault.localtest.me` | OpenBao | F1 | core |
+| `https://mail.localtest.me` | Mailpit (interface) | F1 | core |
+| `https://sonar.localtest.me` | SonarQube CE | F6 | full |
+| `https://pact.localtest.me` | Pact Broker | F6 | full |
+
+### Plano de runtime (kind, repassado por SNI ao Envoy Gateway)
+
+| Endereço | Destino | Fase |
+|---|---|---|
+| `https://argocd.localtest.me` | Argo CD | F2 |
+| `https://signoz.localtest.me` | SigNoz | F4 |
+| `https://insights.localtest.me` | Grafana (visão de negócio) | F4 |
+| `https://api.dev.localtest.me` | API pública em `payin-dev` | F5 |
+| `https://api.hml.localtest.me` | API pública em `payin-hml` | F5 |
+| `https://webhooks.dev.localtest.me` | Recepção de webhooks de provedores em `payin-dev` | F7 |
+
+### Portas do host
+
+| Porta | Uso |
+|---|---|
+| 80, 443 | Traefik (borda do host) |
+| 2222 | SSH do GitLab |
+| 6443 | API do Kubernetes (kind) |
+| 8443 | Gateway do kind (só para o Traefik; não acessar direto) |
+
+O `task doctor` verifica que essas portas estão livres antes de subir o ambiente.
+
+## 2. Repositórios
+
+| Grupo e projeto no GitLab ([ADR-0029](adr/0029-organizacao-de-repositorios.md)) | Espelho no GitHub |
+|---|---|
+| `payin/architecture` | `payin-architecture` |
+| `payin/platform/infra` | `payin-infra` |
+| `payin/platform/gitops` | `payin-gitops` |
+| `payin/platform/ci-templates` | `payin-ci-templates` |
+| `payin/platform/speckit-payin` | `payin-speckit-payin` |
+| `payin/platform/charts` | `payin-charts` |
+| `payin/contracts/events`, `payin/contracts/api` | `payin-contracts-events`, `payin-contracts-api` |
+| `payin/libs/kotlin-commons` | `payin-kotlin-commons` |
+| `payin/services/<serviço>` | `payin-<serviço>` |
+| `payin/quality/load-tests` | `payin-load-tests` |
+
+Regra do espelho: `payin-` seguido do último segmento do caminho, exceto quando o nome ficaria ambíguo (contratos).
+
+Até a etapa F1.8, `payin-architecture` e `payin-infra` nascem no GitHub e são importados depois ([ADR-0035](adr/0035-bootstrap-e-acompanhamento-de-etapas.md)).
+
+## 3. Kubernetes
+
+| Namespace | Conteúdo | Fase |
+|---|---|---|
+| `argocd` | Argo CD | F2 |
+| `envoy-gateway-system` | Envoy Gateway e o `Gateway` compartilhado | F2 |
+| `cert-manager` | cert-manager e o `ClusterIssuer` da CA local | F2 |
+| `external-secrets` | External Secrets Operator e o `ClusterSecretStore` do OpenBao | F2 |
+| `gitlab-runner` | Runner e pods dos jobs | F2 |
+| `payin-dev`, `payin-hml` | Serviços de cada ambiente ([ADR-0027](adr/0027-ambientes-branching-e-promocao.md)) | F2 |
+| Operadores e instâncias de dados | Definidos na etapa F3.0 | F3 |
+| Observabilidade | Definidos na etapa F4.0 | F4 |
+
+Rótulos obrigatórios em todo recurso: `app.kubernetes.io/name`, `app.kubernetes.io/part-of=payin`, `app.kubernetes.io/managed-by`. Nos serviços, também `payin.io/team` e `payin.io/environment`. O chart `service-base` aplica todos.
+
+## 4. Nomes de artefatos
+
+| Artefato | Formato | Exemplo | Origem |
+|---|---|---|---|
+| Imagem | `registry.localtest.me/payin/<grupo>/<projeto>:<semver>` | `.../services/payment-orchestrator:1.4.0` | [ADR-0023](adr/0023-build-de-imagens-jib-ko.md) |
+| Tópico Kafka | `payin.<domínio>.<evento>.v<N>` | `payin.payment.captured.v1` | [ADR-0015](adr/0015-mensageria-kafka-strimzi.md) |
+| Stream do event store | `<agregado>-<id>` | `payment-6f1c...` | [ADR-0032](adr/0032-event-sourcing-do-pagamento.md) |
+| Branch | `NNN-nome` (a mesma numeração da spec) | `003-pix-expiration` | [ADR-0034](adr/0034-sdd-com-github-spec-kit.md) |
+| Commit | Conventional Commits | `feat(pix): expira cobranças` | [ADR-0027](adr/0027-ambientes-branching-e-promocao.md) |
+| Realm do Keycloak | `corp` (pessoas e SSO das ferramentas) e `payin` (merchants e serviços) | client `gitlab` no `corp` | [ADR-0011](adr/0011-identidade-com-keycloak.md) |
+| Caminho no OpenBao | `kv/<ambiente>/<serviço>/<segredo>` | `kv/dev/payment-orchestrator/db` | [ADR-0013](adr/0013-segredos-com-openbao-e-external-secrets.md) |
+
+## 5. Segredos locais
+
+Nenhum segredo vai para o Git, nem cifrado. Tudo o que o bootstrap precisa antes do OpenBao existir fica numa pasta da estação, fora de qualquer repositório:
+
+| Local | Conteúdo | Quem cria |
+|---|---|---|
+| `~/.payin/secrets/` (permissão 700, arquivos 600) | Senha inicial do root do GitLab, admin do Keycloak, chaves de unseal e token raiz do OpenBao | `task secrets:init`, que gera valores aleatórios e nunca sobrescreve os existentes |
+| `~/.payin/ca/` | Chave e certificado da CA local | `task ca:init` (mkcert) |
+| `~/.payin/secrets/github-mirror-token` | Token de acesso do GitHub, restrito aos repositórios `payin-*`, para o push mirror | Fornecido pelo usuário na etapa F1.8 |
+| OpenBao | Todos os segredos de runtime, depois da F1 | OpenTofu e serviços |
+
+Os repositórios têm `.env.example` com nomes e sem valores, e `.gitignore` com `.env`. O job de Gitleaks ([ADR-0024](adr/0024-qualidade-e-seguranca-no-pipeline.md)) bloqueia o MR que contiver um segredo.
+
+## 6. Acompanhamento do trabalho
+
+Até a etapa F1.8, o acompanhamento fica nas [issues e milestones do GitHub](https://github.com/diogenesjcs/payin-architecture/issues); depois, nas do GitLab ([ADR-0035](adr/0035-bootstrap-e-acompanhamento-de-etapas.md)).
+
+| Rótulo | Uso |
+|---|---|
+| `tipo:etapa` | Etapa de uma fase, criada a partir do modelo `etapa` |
+| `fase:F0` ... `fase:F8` | Fase da etapa (junto com o milestone, facilita filtros) |
+| `requer:aprovacao` | A etapa tem ação que só o usuário pode autorizar |
+| `requer:entrada` | A etapa precisa de algo que só o usuário fornece (token, senha, decisão) |
+| `em-andamento` | Uma sessão começou e deixou um ponto de parada |
+| `bloqueada` | Não pode avançar; o motivo está no último comentário |
+| `decisao` | A etapa precisa de uma ADR antes de seguir |

@@ -172,3 +172,20 @@ Cenário: captura e cancelamento concorrentes
   Então apenas um append na versão 4 é aceito
   E o outro comando é reavaliado sobre o novo estado e rejeitado como transição inválida
 ```
+
+## 11. Repositórios de plataforma e etapas de fase
+
+Os repositórios `platform/*` também usam o Spec Kit. Como o preset `payin-base` só existe a partir da F5, até lá o processo muda em três pontos:
+
+| Ponto | Serviços | Plataforma (F0 a F4) |
+|---|---|---|
+| Constituição | Base do preset + específicos do serviço | Constituição de infraestrutura escrita no `/speckit-constitution`: tudo como código, recriável sem passos manuais, nenhum segredo no Git, versões fixadas no código ([ADR-0036](adr/0036-politica-de-versoes.md)), endereços e nomes das [convenções](conventions.md) |
+| Spec | Comportamento, sem tecnologia | **Capacidades** e critérios verificáveis por comando (ex.: "uma pessoa do grupo `payin-devs` entra no GitLab pelo SSO sem senha local"). Ferramentas aparecem só quando a ADR já as decidiu e a spec precisa citá-las para ser verificável |
+| Plano | Decisões locais do serviço | Ferramentas e versões das ADRs; nenhuma escolha nova de ferramenta (essa exige ADR aqui) |
+| Checklist | Foco em pagamentos | Foco em operação: recriação do zero, idempotência dos scripts, segredos, portas, consumo de memória |
+
+Depois da F5, os repositórios de plataforma aplicam o preset e mantêm a constituição de infraestrutura como acréscimo.
+
+**Uma etapa = uma feature.** Cada issue de etapa ([ADR-0035](adr/0035-bootstrap-e-acompanhamento-de-etapas.md)) vira uma pasta `specs/NNN-*` no repositório indicado na issue. Os critérios de saída da issue entram como critérios de aceite da spec, e os comandos de verificação entram no `quickstart.md`. Etapas sem repositório (como instalar o WSL) registram as evidências na própria issue.
+
+**Revisões humanas.** Neste laboratório há uma única pessoa revisora: o usuário. As revisões dos passos 3 e 5 e a marcação dos checklists continuam obrigatórias, e o agente não as faz por conta própria.

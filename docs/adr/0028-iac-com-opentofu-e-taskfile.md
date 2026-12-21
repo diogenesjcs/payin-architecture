@@ -2,7 +2,9 @@
 
 - **Status:** Aceita
 - **Data:** 2026-12-20
-- **Relacionadas:** ADR-0003, ADR-0005, ADR-0011
+- **Relacionadas:** ADR-0003, ADR-0005, ADR-0011, ADR-0035, ADR-0036
+
+> **Nota (2026-12-21):** o estado do OpenTofu começa local e migra para o backend de estado gerenciado do GitLab na etapa F1.8 ([ADR-0035](0035-bootstrap-e-acompanhamento-de-etapas.md)). As versões das ferramentas ficam em `mise.toml` ([ADR-0036](0036-politica-de-versoes.md)).
 
 ## Contexto e problema
 
