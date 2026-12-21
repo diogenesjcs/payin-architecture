@@ -16,6 +16,7 @@ DNS: `*.localtest.me` resolve para `127.0.0.1`, sem configuração local ([ADR-0
 | `https://sso.localtest.me` | Keycloak | F1 | core |
 | `https://vault.localtest.me` | OpenBao | F1 | core |
 | `https://mail.localtest.me` | Mailpit (interface) | F1 | core |
+| `https://edge.localtest.me` | Painel do Traefik, somente leitura (definido na spec `002-corp-edge`) | F1 | core |
 | `https://sonar.localtest.me` | SonarQube CE | F6 | full |
 | `https://pact.localtest.me` | Pact Broker | F6 | full |
 
@@ -39,7 +40,7 @@ DNS: `*.localtest.me` resolve para `127.0.0.1`, sem configuração local ([ADR-0
 | 6443 | API do Kubernetes (kind) |
 | 8443 | Gateway do kind (só para o Traefik; não acessar direto) |
 
-O `task doctor` verifica que essas portas estão livres antes de subir o ambiente.
+O `task doctor` verifica que essas portas estão livres antes de subir o ambiente. Todas são publicadas só em loopback (`127.0.0.1`): nenhuma ferramenta aceita conexões de outras máquinas da rede.
 
 ## 2. Repositórios
 
