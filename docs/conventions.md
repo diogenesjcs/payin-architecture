@@ -97,7 +97,8 @@ Nenhum segredo vai para o Git, nem cifrado. Tudo o que o bootstrap precisa antes
 |---|---|---|
 | `~/.payin/secrets/` (permissão 700, arquivos 600) | Senha inicial do root do GitLab, admin do Keycloak, chaves de unseal e token raiz do OpenBao | `task secrets:init`, que gera valores aleatórios e nunca sobrescreve os existentes |
 | `~/.payin/ca/` | Chave e certificado da CA local | `task ca:init` (mkcert) |
-| `~/.payin/secrets/github-mirror-token` | Token de acesso do GitHub, restrito aos repositórios `payin-*`, para o push mirror | Fornecido pelo usuário na etapa F1.8 |
+| `~/.payin/secrets/tofu-state-passphrase` | Frase da criptografia do estado local do OpenTofu ([ADR-0028](adr/0028-iac-com-opentofu-e-taskfile.md)), até o estado ir para o GitLab | `task secrets:init`. Definido na etapa F1.0 |
+| `~/.payin/secrets/github-mirror-token` | Token de acesso do GitHub, restrito aos repositórios `payin-*`, para o push mirror | Fornecido pelo usuário na etapa F1.8a |
 | OpenBao | Todos os segredos de runtime, depois da F1 | OpenTofu e serviços |
 
 Os repositórios têm `.env.example` com nomes e sem valores, e `.gitignore` com `.env`. O job de Gitleaks ([ADR-0024](adr/0024-qualidade-e-seguranca-no-pipeline.md)) bloqueia o MR que contiver um segredo.

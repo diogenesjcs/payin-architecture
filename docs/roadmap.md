@@ -47,9 +47,11 @@ flowchart LR
 | F1.3 | Keycloak com banco próprio | — |
 | F1.4 | OpenBao com unseal automatizado | — |
 | F1.5 | OpenTofu do Keycloak: realms `corp` e `payin`, grupos, clients das ferramentas | — |
-| F1.6 | SSO do GitLab pelo Keycloak; OpenTofu do GitLab: grupos, projetos e proteções | — |
+| F1.6a | SSO do GitLab pelo Keycloak | — |
+| F1.6b | OpenTofu do GitLab: grupos, projetos e proteções | — |
 | F1.7 | OpenTofu do OpenBao: engines, políticas e login OIDC | — |
-| F1.8 | Migração para o GitLab e push mirror para o GitHub | Token do GitHub para o mirror; aprovação para desativar issues no GitHub |
+| F1.8a | Importação no GitLab e push mirror para o GitHub | Token do GitHub para o mirror; aprovação para ligar o mirror |
+| F1.8b | Estado do OpenTofu no GitLab; tracker e remotes trocados | Aprovação para desativar issues no GitHub |
 | F1.9 | Recriação do zero sem passos manuais; memória medida; fase fechada | — |
 
 ## F2 — Cluster base e GitOps
