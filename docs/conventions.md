@@ -60,6 +60,8 @@ Regra do espelho: `payin-` seguido do último segmento do caminho, exceto quando
 
 Até a etapa F1.8, `payin-architecture` e `payin-infra` nascem no GitHub e são importados depois ([ADR-0035](adr/0035-bootstrap-e-acompanhamento-de-etapas.md)).
 
+**Clones locais:** dentro da distro `Ubuntu-24.04`, em `~/src/<nome-do-espelho>` (ex.: `~/src/payin-infra`). Ficam no sistema de arquivos Linux, nunca em `/mnt/c`, por desempenho de I/O. Definido na etapa F0.2.
+
 ## 3. Kubernetes
 
 | Namespace | Conteúdo | Fase |
