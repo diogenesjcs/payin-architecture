@@ -6,6 +6,8 @@
 
 > **Nota (2026-12-21):** o estado do OpenTofu começa local e migra para o backend de estado gerenciado do GitLab na etapa F1.8 ([ADR-0035](0035-bootstrap-e-acompanhamento-de-etapas.md)). As versões das ferramentas ficam em `mise.toml` ([ADR-0036](0036-politica-de-versoes.md)).
 
+> **Nota (2026-12-21, [ADR-0039](0039-roadmap-condensado-e-sdd-por-bloco.md)):** o estado não migra para o GitLab: continua local, criptografado, em `~/.payin/tofu/`.
+
 ## Contexto e problema
 
 Além do cluster (gerido por GitOps), as ferramentas do plano corporativo têm configuração própria: grupos e projetos do GitLab, runners, mirrors, realms e clients do Keycloak, políticas do cofre. Feita à mão, essa configuração não é reprodutível. Também é preciso um ponto de entrada único para subir e derrubar o ambiente.

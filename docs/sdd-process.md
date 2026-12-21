@@ -173,19 +173,20 @@ Cenário: captura e cancelamento concorrentes
   E o outro comando é reavaliado sobre o novo estado e rejeitado como transição inválida
 ```
 
-## 11. Repositórios de plataforma e etapas de fase
+## 11. Repositórios de plataforma e blocos de fase
 
-Os repositórios `platform/*` também usam o Spec Kit. Como o preset `payin-base` só existe a partir da F5, até lá o processo muda em três pontos:
+Os repositórios `platform/*` também usam o Spec Kit. Como o preset `payin-base` só existe a partir da F3 (golden path), o processo de plataforma muda nos pontos abaixo ([ADR-0039](adr/0039-roadmap-condensado-e-sdd-por-bloco.md)):
 
-| Ponto | Serviços | Plataforma (F0 a F4) |
+| Ponto | Serviços | Plataforma (F0 a F3) |
 |---|---|---|
 | Constituição | Base do preset + específicos do serviço | Constituição de infraestrutura escrita no `/speckit-constitution`: tudo como código, recriável sem passos manuais, nenhum segredo no Git, versões fixadas no código ([ADR-0036](adr/0036-politica-de-versoes.md)), endereços e nomes das [convenções](conventions.md) |
 | Spec | Comportamento, sem tecnologia | **Capacidades** e critérios verificáveis por comando (ex.: "uma pessoa do grupo `payin-devs` entra no GitLab pelo SSO sem senha local"). Ferramentas aparecem só quando a ADR já as decidiu e a spec precisa citá-las para ser verificável |
 | Plano | Decisões locais do serviço | Ferramentas e versões das ADRs; nenhuma escolha nova de ferramenta (essa exige ADR aqui) |
 | Checklist | Foco em pagamentos | Foco em operação: recriação do zero, idempotência dos scripts, segredos, portas, consumo de memória |
+| Revisões | Spec e plano em revisões separadas (passos 3 e 5) | **Um portão por bloco:** spec, clarify (perguntas no chat), plano, checklist de operação, tarefas e analyze num único PR, aprovado de uma vez. Depois, implement e converge até `Converged` e o PR de implementação |
 
-Depois da F5, os repositórios de plataforma aplicam o preset e mantêm a constituição de infraestrutura como acréscimo.
+Depois da F3, os repositórios de plataforma aplicam o preset e mantêm a constituição de infraestrutura como acréscimo.
 
-**Uma etapa = uma feature.** Cada issue de etapa ([ADR-0035](adr/0035-bootstrap-e-acompanhamento-de-etapas.md)) vira uma pasta `specs/NNN-*` no repositório indicado na issue. Os critérios de saída da issue entram como critérios de aceite da spec, e os comandos de verificação entram no `quickstart.md`. Etapas sem repositório (como instalar o WSL) registram as evidências na própria issue.
+**Um bloco = uma feature.** Cada issue de bloco ([ADR-0039](adr/0039-roadmap-condensado-e-sdd-por-bloco.md)) vira uma pasta `specs/NNN-*` no repositório indicado na issue, e as partes do bloco viram tarefas do `tasks.md`. As versões dos componentes novos são fixadas no plano do bloco. Os critérios de saída da issue entram como critérios de aceite da spec, e os comandos de verificação entram no `quickstart.md`. Etapas sem repositório (como instalar o WSL) registram as evidências na própria issue.
 
-**Revisões humanas.** Neste laboratório há uma única pessoa revisora: o usuário. As revisões dos passos 3 e 5 e a marcação dos checklists continuam obrigatórias, e o agente não as faz por conta própria.
+**Revisões humanas.** Neste laboratório há uma única pessoa revisora: o usuário. A revisão do portão único e a marcação dos checklists continuam obrigatórias, e o agente não as faz por conta própria, salvo instrução explícita do usuário.

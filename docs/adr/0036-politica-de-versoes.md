@@ -1,8 +1,10 @@
 # ADR-0036: Versões fixadas no código, verificadas na entrada de cada fase
 
-- **Status:** Aceita
+- **Status:** Aceita · entrada por bloco na [ADR-0039](0039-roadmap-condensado-e-sdd-por-bloco.md)
 - **Data:** 2026-12-21
-- **Relacionadas:** ADR-0028, ADR-0029, ADR-0034, ADR-0035
+- **Relacionadas:** ADR-0028, ADR-0029, ADR-0034, ADR-0035, ADR-0039
+
+> **Nota (2026-12-21, [ADR-0039](0039-roadmap-condensado-e-sdd-por-bloco.md)):** sem etapa `Fn.0`, a regra 1 vale por bloco: cada componente recebe a versão estável mais recente no plano do bloco que o introduz. O Renovate (regra 4) fica na F5, a antiga F8.
 
 ## Contexto e problema
 

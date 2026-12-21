@@ -1,8 +1,10 @@
 # ADR-0035: Bootstrap no GitHub e acompanhamento por milestones e issues
 
-- **Status:** Aceita
+- **Status:** Aceita · migração para o GitLab e granularidade das etapas substituídas pela [ADR-0039](0039-roadmap-condensado-e-sdd-por-bloco.md)
 - **Data:** 2026-12-21
-- **Relacionadas:** ADR-0002, ADR-0005, ADR-0028, ADR-0029, ADR-0034
+- **Relacionadas:** ADR-0002, ADR-0005, ADR-0028, ADR-0029, ADR-0034, ADR-0039
+
+> **Nota (2026-12-21, [ADR-0039](0039-roadmap-condensado-e-sdd-por-bloco.md)):** não há migração: `payin-architecture` e `payin-infra` ficam no GitHub, com o tracker. Cada issue passa a ser um bloco (uma feature do Spec Kit), sem issue `Fn.0` de entrada. As fases foram renumeradas (F0 a F5); a tabela de correspondência está na ADR-0039.
 
 ## Contexto e problema
 

@@ -1,6 +1,6 @@
 # Convenções da plataforma
 
-Nomes, endereços e locais que vários repositórios precisam usar igual. Cada item cita a decisão de origem. Se algo não está aqui, a regra é: **decida na etapa `Fn.0` da fase que precisar e registre aqui no mesmo MR**, em vez de inventar na implementação.
+Nomes, endereços e locais que vários repositórios precisam usar igual. Cada item cita a decisão de origem. Se algo não está aqui, a regra é: **decida no plano do bloco que precisar e registre aqui no mesmo MR**, em vez de inventar na implementação.
 
 ## 1. Endereços e portas
 
@@ -17,19 +17,19 @@ DNS: `*.localtest.me` resolve para `127.0.0.1`, sem configuração local ([ADR-0
 | `https://vault.localtest.me` | OpenBao | F1 | core |
 | `https://mail.localtest.me` | Mailpit (interface) | F1 | core |
 | `https://edge.localtest.me` | Painel do Traefik, somente leitura (definido na spec `002-corp-edge`) | F1 | core |
-| `https://sonar.localtest.me` | SonarQube CE | F6 | full |
-| `https://pact.localtest.me` | Pact Broker | F6 | full |
+| `https://sonar.localtest.me` | SonarQube CE | F4 | full |
+| `https://pact.localtest.me` | Pact Broker | F4 | full |
 
 ### Plano de runtime (kind, repassado por SNI ao Envoy Gateway)
 
 | Endereço | Destino | Fase |
 |---|---|---|
-| `https://argocd.localtest.me` | Argo CD | F2 |
-| `https://signoz.localtest.me` | SigNoz | F4 |
+| `https://argocd.localtest.me` | Argo CD | F1 |
+| `https://signoz.localtest.me` | SigNoz | F2 |
 | `https://insights.localtest.me` | Grafana (visão de negócio) | F4 |
-| `https://api.dev.localtest.me` | API pública em `payin-dev` | F5 |
-| `https://api.hml.localtest.me` | API pública em `payin-hml` | F5 |
-| `https://webhooks.dev.localtest.me` | Recepção de webhooks de provedores em `payin-dev` | F7 |
+| `https://api.dev.localtest.me` | API pública em `payin-dev` | F3 |
+| `https://api.hml.localtest.me` | API pública em `payin-hml` | F3 |
+| `https://webhooks.dev.localtest.me` | Recepção de webhooks de provedores em `payin-dev` | F4 |
 
 ### Portas do host
 
@@ -59,7 +59,7 @@ O `task doctor` verifica que essas portas estão livres antes de subir o ambient
 
 Regra do espelho: `payin-` seguido do último segmento do caminho, exceto quando o nome ficaria ambíguo (contratos).
 
-Até a etapa F1.8, `payin-architecture` e `payin-infra` nascem no GitHub e são importados depois ([ADR-0035](adr/0035-bootstrap-e-acompanhamento-de-etapas.md)).
+`payin-architecture` e `payin-infra` ficam no GitHub, sem projeto no GitLab nem espelho ([ADR-0039](adr/0039-roadmap-condensado-e-sdd-por-bloco.md)). As linhas `payin/architecture` e `payin/platform/infra` da tabela acima não existem no GitLab. Os demais repositórios nascem no GitLab, com push mirror para o GitHub.
 
 **Clones locais:** dentro da distro `Ubuntu-24.04`, em `~/src/<nome-do-espelho>` (ex.: `~/src/payin-infra`). Ficam no sistema de arquivos Linux, nunca em `/mnt/c`, por desempenho de I/O. Definido na etapa F0.2.
 
@@ -67,14 +67,14 @@ Até a etapa F1.8, `payin-architecture` e `payin-infra` nascem no GitHub e são 
 
 | Namespace | Conteúdo | Fase |
 |---|---|---|
-| `argocd` | Argo CD | F2 |
-| `envoy-gateway-system` | Envoy Gateway e o `Gateway` compartilhado | F2 |
-| `cert-manager` | cert-manager e o `ClusterIssuer` da CA local | F2 |
-| `external-secrets` | External Secrets Operator e o `ClusterSecretStore` do OpenBao | F2 |
-| `gitlab-runner` | Runner e pods dos jobs | F2 |
-| `payin-dev`, `payin-hml` | Serviços de cada ambiente ([ADR-0027](adr/0027-ambientes-branching-e-promocao.md)) | F2 |
-| Operadores e instâncias de dados | Definidos na etapa F3.0 | F3 |
-| Observabilidade | Definidos na etapa F4.0 | F4 |
+| `argocd` | Argo CD | F1 |
+| `envoy-gateway-system` | Envoy Gateway e o `Gateway` compartilhado | F1 |
+| `cert-manager` | cert-manager e o `ClusterIssuer` da CA local | F1 |
+| `external-secrets` | External Secrets Operator e o `ClusterSecretStore` do OpenBao | F1 |
+| `gitlab-runner` | Runner e pods dos jobs | F1 |
+| `payin-dev`, `payin-hml` | Serviços de cada ambiente ([ADR-0027](adr/0027-ambientes-branching-e-promocao.md)) | F1 |
+| Operadores e instâncias de dados | Definidos no plano do bloco de dados | F2 |
+| Observabilidade | Definidos no plano do bloco de telemetria | F2 |
 
 Rótulos obrigatórios em todo recurso: `app.kubernetes.io/name`, `app.kubernetes.io/part-of=payin`, `app.kubernetes.io/managed-by`. Nos serviços, também `payin.io/team` e `payin.io/environment`. O chart `service-base` aplica todos.
 
@@ -98,20 +98,21 @@ Nenhum segredo vai para o Git, nem cifrado. Tudo o que o bootstrap precisa antes
 |---|---|---|
 | `~/.payin/secrets/` (permissão 700, arquivos 600) | Senha inicial do root do GitLab, admin do Keycloak, chaves de unseal e token raiz do OpenBao | `task secrets:init`, que gera valores aleatórios e nunca sobrescreve os existentes |
 | `~/.payin/ca/` | Chave e certificado da CA local | `task ca:init` (mkcert) |
-| `~/.payin/secrets/tofu-state-passphrase` | Frase da criptografia do estado local do OpenTofu ([ADR-0028](adr/0028-iac-com-opentofu-e-taskfile.md)), até o estado ir para o GitLab | `task secrets:init`. Definido na etapa F1.0 |
-| `~/.payin/secrets/github-mirror-token` | Token de acesso do GitHub, restrito aos repositórios `payin-*`, para o push mirror | Fornecido pelo usuário na etapa F1.8a |
+| `~/.payin/secrets/tofu-state-passphrase` | Frase da criptografia do estado local do OpenTofu ([ADR-0028](adr/0028-iac-com-opentofu-e-taskfile.md)) | `task secrets:init`. Definido na etapa F1.0 |
+| `~/.payin/tofu/` (permissão 700) | Estado criptografado do OpenTofu, um arquivo por módulo; fora de qualquer repositório ([ADR-0039](adr/0039-roadmap-condensado-e-sdd-por-bloco.md)) | `task tofu:apply` |
+| `~/.payin/secrets/github-mirror-token` | Token de acesso do GitHub, restrito aos repositórios `payin-*`, para o push mirror | Fornecido pelo usuário no bloco F1.3 (primeiro repositório do GitLab espelhado) |
 | OpenBao | Todos os segredos de runtime, depois da F1 | OpenTofu e serviços |
 
 Os repositórios têm `.env.example` com nomes e sem valores, e `.gitignore` com `.env`. O job de Gitleaks ([ADR-0024](adr/0024-qualidade-e-seguranca-no-pipeline.md)) bloqueia o MR que contiver um segredo.
 
 ## 6. Acompanhamento do trabalho
 
-Até a etapa F1.8, o acompanhamento fica nas [issues e milestones do GitHub](https://github.com/diogenesjcs/payin-architecture/issues); depois, nas do GitLab ([ADR-0035](adr/0035-bootstrap-e-acompanhamento-de-etapas.md)).
+O acompanhamento fica nas [issues e milestones do GitHub](https://github.com/diogenesjcs/payin-architecture/issues) deste repositório, em todas as fases ([ADR-0035](adr/0035-bootstrap-e-acompanhamento-de-etapas.md), [ADR-0039](adr/0039-roadmap-condensado-e-sdd-por-bloco.md)).
 
 | Rótulo | Uso |
 |---|---|
-| `tipo:etapa` | Etapa de uma fase, criada a partir do modelo `etapa` |
-| `fase:F0` ... `fase:F8` | Fase da etapa (junto com o milestone, facilita filtros) |
+| `tipo:etapa` | Bloco de uma fase (uma feature do Spec Kit), criado a partir do modelo `etapa` |
+| `fase:F0` ... `fase:F5` | Fase da etapa (junto com o milestone, facilita filtros) |
 | `requer:aprovacao` | A etapa tem ação que só o usuário pode autorizar |
 | `requer:entrada` | A etapa precisa de algo que só o usuário fornece (token, senha, decisão) |
 | `em-andamento` | Uma sessão começou e deixou um ponto de parada |

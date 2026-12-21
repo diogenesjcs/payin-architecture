@@ -1,9 +1,11 @@
 # ADR-0034: SDD com GitHub Spec Kit, preset da organização e portões obrigatórios
 
-- **Status:** Aceita
+- **Status:** Aceita · portões dos repositórios de plataforma na [ADR-0039](0039-roadmap-condensado-e-sdd-por-bloco.md)
 - **Data:** 2026-12-20
 - **Detalha:** [ADR-0002](0002-spec-driven-development.md) (troca "estilo Spec Kit" pela ferramenta)
-- **Relacionadas:** ADR-0002, ADR-0005, ADR-0021, ADR-0026, ADR-0029, ADR-0032, ADR-0033
+- **Relacionadas:** ADR-0002, ADR-0005, ADR-0021, ADR-0026, ADR-0029, ADR-0032, ADR-0033, ADR-0039
+
+> **Nota (2026-12-21, [ADR-0039](0039-roadmap-condensado-e-sdd-por-bloco.md)):** nos repositórios de plataforma, as revisões de spec, plano e checklist acontecem num único PR por bloco. Os serviços mantêm o ciclo desta ADR. Referências a fases usam a numeração antiga (F5 = golden path, hoje F3; F8 = evoluções, hoje F5).
 
 ## Contexto e problema
 

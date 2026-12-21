@@ -1,10 +1,12 @@
 # ADR-0005: SCM e CI com GitLab CE self-hosted, espelhado no GitHub
 
-- **Status:** Aceita · bootstrap na [ADR-0035](0035-bootstrap-e-acompanhamento-de-etapas.md)
+- **Status:** Aceita · bootstrap na [ADR-0035](0035-bootstrap-e-acompanhamento-de-etapas.md); arquitetura e infra no GitHub pela [ADR-0039](0039-roadmap-condensado-e-sdd-por-bloco.md)
 - **Data:** 2026-12-20
-- **Relacionadas:** ADR-0003, ADR-0006, ADR-0029, ADR-0035
+- **Relacionadas:** ADR-0003, ADR-0006, ADR-0029, ADR-0035, ADR-0039
 
 > **Nota (2026-12-21):** até a etapa F1.8, `payin-architecture` e `payin-infra` vivem no GitHub, porque o GitLab ainda não existe. Na F1.8 eles são importados para o GitLab, com issues e milestones, e a direção do espelhamento passa a ser a desta ADR ([ADR-0035](0035-bootstrap-e-acompanhamento-de-etapas.md)).
+
+> **Nota (2026-12-21, [ADR-0039](0039-roadmap-condensado-e-sdd-por-bloco.md)):** a importação não acontece. `payin-architecture` e `payin-infra` ficam no GitHub como fonte da verdade (exceção permanente). Os demais repositórios seguem esta ADR: nascem no GitLab, com push mirror para o GitHub.
 
 ## Contexto e problema
 
