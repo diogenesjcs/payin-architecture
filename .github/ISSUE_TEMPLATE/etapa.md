@@ -1,6 +1,6 @@
 ---
 name: Etapa de fase
-about: Uma etapa do roadmap, do tamanho de uma sessão de trabalho
+about: Um bloco do roadmap (uma feature do Spec Kit, ADR-0039)
 title: "Fn.N — "
 labels: ["tipo:etapa"]
 ---
@@ -9,7 +9,7 @@ labels: ["tipo:etapa"]
 
 ## Objetivo
 
-Uma ou duas frases: o que passa a existir ou funcionar ao fim da etapa.
+Uma ou duas frases: o que passa a existir ou funcionar ao fim do bloco.
 
 ## Pré-requisitos
 
