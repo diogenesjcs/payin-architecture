@@ -155,4 +155,10 @@ Estimativas para planejamento; valores reais medidos e registrados ao fim de cad
 | k6 (durante testes) | — | 1 GB |
 | **Total estimado** | **~18,5 GB** | **~29,5 GB** |
 
+### Valores medidos
+
+| Fase | Data | Memória em uso | Disco | Recriação do zero | Observações |
+|---|---|---|---|---|---|
+| F0 | 2026-12-21 | Nenhum serviço residente; 23,5 GiB visíveis no WSL | 2,0 GB (ferramentas) | 46 s (distro limpa até `task doctor`) | [F0.3](https://github.com/diogenesjcs/payin-architecture/issues/3), [F0.4](https://github.com/diogenesjcs/payin-architecture/issues/4) |
+
 O perfil `full` excede os 24 GB do WSL se tudo rodar ao mesmo tempo: SonarQube e k6 rodam em janelas diferentes, e o hml só sobe quando for usado. **Gatilho:** se o uso medido no `core` passar de 20 GB, aplicar as alternativas leves registradas nas ADRs (k3d no lugar de kind; retenção menor no SigNoz).
