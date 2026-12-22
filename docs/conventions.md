@@ -27,9 +27,13 @@ DNS: `*.localtest.me` resolve para `127.0.0.1`, sem configuração local ([ADR-0
 | `https://argocd.localtest.me` | Argo CD | F1 |
 | `https://signoz.localtest.me` | SigNoz | F2 |
 | `https://insights.localtest.me` | Grafana (visão de negócio) | F4 |
+| `https://schemas.dev.localtest.me` | Apicurio Registry de `payin-dev` (interface e API `/apis`; login pelo Keycloak) | F2 |
+| `https://schemas.hml.localtest.me` | Apicurio Registry de `payin-hml` | F2 |
 | `https://api.dev.localtest.me` | API pública em `payin-dev` | F3 |
 | `https://api.hml.localtest.me` | API pública em `payin-hml` | F3 |
 | `https://webhooks.dev.localtest.me` | Recepção de webhooks de provedores em `payin-dev` | F4 |
+
+Endereços por ambiente seguem `<serviço>.<ambiente>.localtest.me`. O `Gateway` tem um listener e um certificado curinga por ambiente (`*.dev.localtest.me`, `*.hml.localtest.me`), porque o curinga `*.localtest.me` não cobre dois níveis (spec `005-platform-data`).
 
 ### Portas do host
 
@@ -73,7 +77,8 @@ Regra do espelho: `payin-` seguido do último segmento do caminho, exceto quando
 | `external-secrets` | External Secrets Operator; `ClusterSecretStore`s `openbao-platform`, `openbao-dev` e `openbao-hml`, cada um aceito só pelos seus namespaces | F1 |
 | `gitlab-runner` | Runner e pods dos jobs | F1 |
 | `payin-dev`, `payin-hml` | Serviços de cada ambiente ([ADR-0027](adr/0027-ambientes-branching-e-promocao.md)) | F1 |
-| Operadores e instâncias de dados | Definidos no plano do bloco de dados | F2 |
+| `cnpg-system`, `strimzi-system`, `apicurio-system` | Operadores CloudNativePG, Strimzi e Apicurio Registry; os dois últimos vigiam só `payin-dev` e `payin-hml` | F2 |
+| `payin-dev`, `payin-hml` (dados) | `Cluster` `pg` (pooler `pg-pooler-rw`), `Kafka` `kafka`, `ApicurioRegistry3` `registry` e Valkey `valkey` de cada ambiente | F2 |
 | Observabilidade | Definidos no plano do bloco de telemetria | F2 |
 
 Rótulos obrigatórios em todo recurso: `app.kubernetes.io/name`, `app.kubernetes.io/part-of=payin`, `app.kubernetes.io/managed-by`. Nos serviços, também `payin.io/team` e `payin.io/environment`. O chart `service-base` aplica todos.
@@ -115,6 +120,16 @@ Caminhos de plataforma no OpenBao (spec `004-cluster-gitops`), lidos pelo Extern
 | `kv/platform/argocd/oidc-client-secret` | `value` | Client `argocd` do Keycloak |
 | `kv/platform/gitlab-runner/token` | `value` | Token do runner da instância |
 | `kv/platform/<client>/oidc-client-secret` | `value` | Demais clients OIDC do realm `corp` |
+
+Caminhos de dados por ambiente (spec `005-platform-data`), gerados pelo OpenTofu (`random_password`) e trocados com `task data:rotate`:
+
+| Caminho | Campos | Uso |
+|---|---|---|
+| `kv/<amb>/<serviço>/db` | `username`, `password` | Role e banco do serviço no PostgreSQL do ambiente |
+| `kv/<amb>/<usuário>/kafka` | `password` | `KafkaUser` SCRAM |
+| `kv/<amb>/valkey` | `password` | Usuário `default` do Valkey |
+| `kv/<amb>/apicurio/<conta>` | `client_id`, `client_secret` | Contas de serviço do Keycloak que escrevem no registry (`probe`: `payin-devs`; `platform`: regra global) |
+| `kv/<amb>/ca` | `ca.crt` | Parte pública da CA local, para pods que chamam o Keycloak |
 
 Usuários de teste do realm `corp` (`teste-dev`, `teste-oncall`, `teste-admin`, e-mails em `payin.test`) ficam em `config/corp-users.yaml` do `payin-infra`, sem senha.
 
