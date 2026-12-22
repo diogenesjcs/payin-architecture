@@ -43,7 +43,7 @@ flowchart LR
 |---|---|---|
 | F1.1 | Segredos locais, CA local, Traefik com Mailpit e painel; repasse por SNI (feature `002-corp-edge`) | Confiar na CA local no Windows (aprovação) |
 | F1.2 | Plano corporativo: GitLab, Keycloak com banco próprio, OpenBao; OpenTofu dos três; SSO do GitLab | — |
-| F1.3 | Cluster base e GitOps; repositório `platform/gitops` no GitLab com push mirror; recriação do zero e fechamento da fase | Token do GitHub para o push mirror |
+| F1.3 | Cluster base e GitOps; repositório `platform/gitops` no GitLab com push mirror; recriação do zero e fechamento da fase | Aprovar a criação do `payin-gitops` (espelho por deploy key, sem token), a atualização do WSL e o `down:purge` |
 
 ## F2 — Dados e telemetria
 **Repositório:** `platform/gitops` · ADRs 0014–0017, 0019
@@ -133,5 +133,6 @@ Estimativas para planejamento; valores reais medidos e registrados ao fim de cad
 | Fase | Data | Memória em uso | Disco | Recriação do zero | Observações |
 |---|---|---|---|---|---|
 | F0 | 2026-12-21 | Nenhum serviço residente; 23,5 GiB visíveis no WSL | 2,0 GB (ferramentas) | 46 s (distro limpa até `task doctor`) | [F0.3](https://github.com/diogenesjcs/payin-architecture/issues/3), [F0.4](https://github.com/diogenesjcs/payin-architecture/issues/4) |
+| F1 | 2026-12-22 | 6,5 GiB (memória anônima dos cgroups): plano corporativo 3,6 GiB (GitLab 2,8), cluster 3,0 GiB (control-plane 1,7, workers 0,7 + 0,6) | ~12 GB no Docker (imagens 5,9 GB, volumes 6,2 GB) | Tudo do zero (`down:purge` → `up:corp`, `vault:init`, `tofu:apply`, `github:mirror`, `cluster:up`): 531 s. Só o cluster (`cluster:recreate`): 292 s. `task down && task up`: 133 s | [F1.1](https://github.com/diogenesjcs/payin-architecture/issues/6), [F1.2](https://github.com/diogenesjcs/payin-architecture/issues/18), [F1.3](https://github.com/diogenesjcs/payin-architecture/issues/19). Exige WSL 3.x (kernel 6.x, cgroup v2): no 2.2 o kindnet não aplica NetworkPolicy |
 
 O perfil `full` excede os 24 GB do WSL se tudo rodar ao mesmo tempo: SonarQube e k6 rodam em janelas diferentes, e o hml só sobe quando for usado. **Gatilho:** se o uso medido no `core` passar de 20 GB, aplicar as alternativas leves registradas nas ADRs (k3d no lugar de kind; retenção menor no SigNoz).

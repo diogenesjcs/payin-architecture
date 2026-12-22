@@ -37,7 +37,7 @@ DNS: `*.localtest.me` resolve para `127.0.0.1`, sem configuração local ([ADR-0
 |---|---|
 | 80, 443 | Traefik (borda do host) |
 | 2222 | SSH do GitLab |
-| 6443 | API do Kubernetes (kind) |
+| 6443 | API do Kubernetes (kind, contexto `kind-payin`) |
 | 8443 | Gateway do kind (só para o Traefik; não acessar direto) |
 
 O `task doctor` verifica que essas portas estão livres antes de subir o ambiente. Todas são publicadas só em loopback (`127.0.0.1`): nenhuma ferramenta aceita conexões de outras máquinas da rede.
@@ -70,7 +70,7 @@ Regra do espelho: `payin-` seguido do último segmento do caminho, exceto quando
 | `argocd` | Argo CD | F1 |
 | `envoy-gateway-system` | Envoy Gateway e o `Gateway` compartilhado | F1 |
 | `cert-manager` | cert-manager e o `ClusterIssuer` da CA local | F1 |
-| `external-secrets` | External Secrets Operator e o `ClusterSecretStore` do OpenBao | F1 |
+| `external-secrets` | External Secrets Operator; `ClusterSecretStore`s `openbao-platform`, `openbao-dev` e `openbao-hml`, cada um aceito só pelos seus namespaces | F1 |
 | `gitlab-runner` | Runner e pods dos jobs | F1 |
 | `payin-dev`, `payin-hml` | Serviços de cada ambiente ([ADR-0027](adr/0027-ambientes-branching-e-promocao.md)) | F1 |
 | Operadores e instâncias de dados | Definidos no plano do bloco de dados | F2 |
@@ -103,8 +103,18 @@ Nenhum segredo vai para o Git, nem cifrado. Tudo o que o bootstrap precisa antes
 | `~/.payin/ca/` | Chave e certificado da CA local | `task ca:init` (mkcert) |
 | `~/.payin/secrets/tofu-state-passphrase` | Frase da criptografia do estado local do OpenTofu ([ADR-0028](adr/0028-iac-com-opentofu-e-taskfile.md)) | `task secrets:init`. Definido na etapa F1.0 |
 | `~/.payin/tofu/` (permissão 700) | Estado criptografado do OpenTofu, um arquivo por módulo; fora de qualquer repositório ([ADR-0039](adr/0039-roadmap-condensado-e-sdd-por-bloco.md)) | `task tofu:apply` |
-| `~/.payin/secrets/github-mirror-token` | Token de acesso do GitHub, restrito aos repositórios `payin-*`, para o push mirror | Fornecido pelo usuário no bloco F1.3 (primeiro repositório do GitLab espelhado) |
+| Deploy key do repositório espelho no GitHub | Push mirror por chave SSH: o GitLab gera o par e guarda a chave privada; a pública vira deploy key com escrita só naquele repositório. Nenhum token do GitHub fica na estação | `task tofu:apply` cria o espelho e `task github:mirror` registra a chave (spec `004-cluster-gitops`) |
 | OpenBao | Todos os segredos de runtime, depois da F1 | OpenTofu e serviços |
+
+Caminhos de plataforma no OpenBao (spec `004-cluster-gitops`), lidos pelo External Secrets com um papel do auth Kubernetes por ambiente (`eso-platform`, `eso-dev`, `eso-hml`):
+
+| Caminho | Campos | Uso |
+|---|---|---|
+| `kv/platform/ca` | `tls.crt`, `tls.key` | `ClusterIssuer` da CA local (cert-manager) e CA do Runner |
+| `kv/platform/argocd/repo` | `username`, `password` | Deploy token de leitura do `gitops` para o Argo CD |
+| `kv/platform/argocd/oidc-client-secret` | `value` | Client `argocd` do Keycloak |
+| `kv/platform/gitlab-runner/token` | `value` | Token do runner da instância |
+| `kv/platform/<client>/oidc-client-secret` | `value` | Demais clients OIDC do realm `corp` |
 
 Usuários de teste do realm `corp` (`teste-dev`, `teste-oncall`, `teste-admin`, e-mails em `payin.test`) ficam em `config/corp-users.yaml` do `payin-infra`, sem senha.
 
