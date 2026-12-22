@@ -54,6 +54,11 @@ flowchart LR
 
 **Pronto quando:** produção e consumo Avro validados contra o registry; um banco de serviço criado por código com credencial vinda do OpenBao; logs e traces de um pod de teste pesquisáveis no SigNoz; alerta de teste chega ao e-mail local.
 
+| Bloco | Entrega | Depende do usuário |
+|---|---|---|
+| F2.1 ([#20](https://github.com/diogenesjcs/payin-architecture/issues/20)) | Dados: CloudNativePG, Strimzi com Apicurio, Valkey; bancos, tópicos e usuários por código; credenciais do OpenBao (feature `005-*`) | — |
+| F2.2 ([#21](https://github.com/diogenesjcs/payin-architecture/issues/21)) | Telemetria: SigNoz, OTel Collector *agent* e *gateway* com redação, alertas no Mailpit; recriação do zero e fechamento da fase (feature `006-*`) | Login no SigNoz pelo navegador; aprovar o `down:purge` |
+
 ## F3 — Golden path
 **Repositórios:** `platform/ci-templates`, `platform/charts`, `platform/speckit-payin`, `libs/kotlin-commons`, `hello-kotlin` · ADRs 0020, 0023, 0024, 0027, 0029, 0034
 
