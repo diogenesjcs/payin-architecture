@@ -96,12 +96,17 @@ Nenhum segredo vai para o Git, nem cifrado. Tudo o que o bootstrap precisa antes
 
 | Local | Conteúdo | Quem cria |
 |---|---|---|
-| `~/.payin/secrets/` (permissão 700, arquivos 600) | Senha inicial do root do GitLab, admin do Keycloak, chaves de unseal e token raiz do OpenBao | `task secrets:init`, que gera valores aleatórios e nunca sobrescreve os existentes |
+| `~/.payin/secrets/` (permissão 700, arquivos 600) | Segredos gerados: os nomes de `config/secrets.list` do `payin-infra` (senha inicial do root do GitLab, admin e banco do Keycloak, frase do estado do OpenTofu, senhas dos usuários de teste `keycloak-<usuário>-password`, segredos dos clients OIDC `oidc-<client>-client-secret`) | `task secrets:init`, que gera valores aleatórios e nunca sobrescreve os existentes |
+| `~/.payin/secrets/openbao-unseal-key`, `openbao-root-token` | Chave de abertura (uma parte) e token raiz do OpenBao; guardar a chave no disco é concessão local | `task vault:init`, uma vez por volume (spec `003-corp-tools`) |
+| `~/.payin/secrets/gitlab-admin-token` | Token `payin-tofu` do root do GitLab, escopo `api`, 90 dias | `task gitlab:token`, chamado pelo `task tofu:apply` quando falta ou vence em menos de 30 dias |
+| `~/.payin/purged/<data-hora>/` (permissão 700) | Estado do OpenTofu e segredos produzidos, movidos pelo `task down:purge`; limpeza manual | `task down:purge` |
 | `~/.payin/ca/` | Chave e certificado da CA local | `task ca:init` (mkcert) |
 | `~/.payin/secrets/tofu-state-passphrase` | Frase da criptografia do estado local do OpenTofu ([ADR-0028](adr/0028-iac-com-opentofu-e-taskfile.md)) | `task secrets:init`. Definido na etapa F1.0 |
 | `~/.payin/tofu/` (permissão 700) | Estado criptografado do OpenTofu, um arquivo por módulo; fora de qualquer repositório ([ADR-0039](adr/0039-roadmap-condensado-e-sdd-por-bloco.md)) | `task tofu:apply` |
 | `~/.payin/secrets/github-mirror-token` | Token de acesso do GitHub, restrito aos repositórios `payin-*`, para o push mirror | Fornecido pelo usuário no bloco F1.3 (primeiro repositório do GitLab espelhado) |
 | OpenBao | Todos os segredos de runtime, depois da F1 | OpenTofu e serviços |
+
+Usuários de teste do realm `corp` (`teste-dev`, `teste-oncall`, `teste-admin`, e-mails em `payin.test`) ficam em `config/corp-users.yaml` do `payin-infra`, sem senha.
 
 Os repositórios têm `.env.example` com nomes e sem valores, e `.gitignore` com `.env`. O job de Gitleaks ([ADR-0024](adr/0024-qualidade-e-seguranca-no-pipeline.md)) bloqueia o MR que contiver um segredo.
 

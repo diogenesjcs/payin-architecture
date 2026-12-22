@@ -4,6 +4,8 @@
 - **Data:** 2026-12-20
 - **Relacionadas:** ADR-0007, ADR-0025, ADR-0026
 
+> **Nota (2026-12-21, bloco F1.2, spec `003-corp-tools` do `payin-infra`):** o GitLab CE não tem aprovação obrigatória de MR, que é recurso pago. A `main` é protegida contra push direto e force push, o merge é só por MR e sempre squash, e a aprovação é possível e visível, mas não bloqueia. A regra "pipeline verde obrigatório" é ligada pelo bloco que traz o pipeline de cada projeto: num projeto sem pipeline, ela bloquearia todos os MRs.
+
 ## Contexto e problema
 
 É preciso definir quantos ambientes existem, como o código flui da branch até eles e como uma versão é promovida com controle e rastreabilidade.
