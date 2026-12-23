@@ -29,8 +29,9 @@ DNS: `*.localtest.me` resolve para `127.0.0.1`, sem configuração local ([ADR-0
 | `https://insights.localtest.me` | Grafana (visão de negócio) | F4 |
 | `https://schemas.dev.localtest.me` | Apicurio Registry de `payin-dev` (interface e API `/apis`; login pelo Keycloak) | F2 |
 | `https://schemas.hml.localtest.me` | Apicurio Registry de `payin-hml` | F2 |
-| `https://api.dev.localtest.me` | API pública em `payin-dev` | F3 |
-| `https://api.hml.localtest.me` | API pública em `payin-hml` | F3 |
+| `https://hello-kotlin.dev.localtest.me` e `https://hello-kotlin.hml.localtest.me` | Serviço de referência do golden path | F3 |
+| `https://api.dev.localtest.me` | API pública em `payin-dev` | F4 |
+| `https://api.hml.localtest.me` | API pública em `payin-hml` | F4 |
 | `https://webhooks.dev.localtest.me` | Recepção de webhooks de provedores em `payin-dev` | F4 |
 
 Endereços por ambiente seguem `<serviço>.<ambiente>.localtest.me`. O `Gateway` tem um listener e um certificado curinga por ambiente (`*.dev.localtest.me`, `*.hml.localtest.me`), porque o curinga `*.localtest.me` não cobre dois níveis (spec `005-platform-data`).
@@ -58,7 +59,7 @@ O `task doctor` verifica que essas portas estão livres antes de subir o ambient
 | `payin/platform/charts` | `payin-charts` |
 | `payin/contracts/events`, `payin/contracts/api` | `payin-contracts-events`, `payin-contracts-api` |
 | `payin/libs/kotlin-commons` | `payin-kotlin-commons` |
-| `payin/services/<serviço>` | `payin-<serviço>` |
+| `payin/services/<serviço>` (criado com `task service:new`) | `payin-<serviço>` |
 | `payin/quality/load-tests` | `payin-load-tests` |
 
 Regra do espelho: `payin-` seguido do último segmento do caminho, exceto quando o nome ficaria ambíguo (contratos).
@@ -92,6 +93,19 @@ Regra do espelho: `payin-` seguido do último segmento do caminho, exceto quando
 | Chamadas, erros e duração | `payin.spans.*`, calculadas antes da amostragem |
 | Painéis, regras e canais no SigNoz | Nome interno `payin-<nome>`; nome exibido `payin: <nome>`; mantidos em `telemetry/config/` do `gitops` |
 
+**Serviços** (specs `007-golden-path-platform` e `008-golden-path-service`):
+
+| Item | Valor |
+|---|---|
+| Entrega no `gitops` | `services/<nome>/<ambiente>/`: `app.yaml` (versão do chart), `values.yaml` e `image.yaml` (escrito pelo pipeline) |
+| Aplicação no Argo CD | `<nome>-<ambiente>`, criada quando há `image.yaml` |
+| Portas do contêiner | `8080` (API) e `8081` (gestão e probes, fora da rota) |
+| Rota pública sem token | `GET /status`, com `service` e `version` |
+| Versão | Conventional Commits, um número por merge na `main`; em `0.x`, mudança incompatível sobe o *minor* |
+| Runner com Docker | Tag `integration`, único privilegiado; os demais jobs não têm Docker |
+| Cache do CI | `/var/cache/gitlab-ci` em cada nó |
+| Dado pessoal | Nunca em log ou trace; o log de acesso da borda não traz a query string |
+
 Rótulos obrigatórios em todo recurso: `app.kubernetes.io/name`, `app.kubernetes.io/part-of=payin`, `app.kubernetes.io/managed-by`. Nos serviços, também `payin.io/team` e `payin.io/environment`. O chart `service-base` aplica todos.
 
 ## 4. Nomes de artefatos
@@ -115,6 +129,7 @@ Nenhum segredo vai para o Git, nem cifrado. Tudo o que o bootstrap precisa antes
 | `~/.payin/secrets/` (permissão 700, arquivos 600) | Segredos gerados: os nomes de `config/secrets.list` do `payin-infra` (senha inicial do root do GitLab, admin e banco do Keycloak, frase do estado do OpenTofu, senhas dos usuários de teste `keycloak-<usuário>-password`, segredos dos clients OIDC `oidc-<client>-client-secret`) | `task secrets:init`, que gera valores aleatórios e nunca sobrescreve os existentes |
 | `~/.payin/secrets/openbao-unseal-key`, `openbao-root-token` | Chave de abertura (uma parte) e token raiz do OpenBao; guardar a chave no disco é concessão local | `task vault:init`, uma vez por volume (spec `003-corp-tools`) |
 | `~/.payin/secrets/gitlab-admin-token` | Token `payin-tofu` do root do GitLab, escopo `api`, 90 dias | `task gitlab:token`, chamado pelo `task tofu:apply` quando falta ou vence em menos de 30 dias |
+| `~/.payin/secrets/oidc-golden-demo-client-secret` | Client de demonstração `golden-demo` do realm `payin` | `task secrets:init` (spec `008-golden-path-service`) |
 | `~/.payin/purged/<data-hora>/` (permissão 700) | Estado do OpenTofu e segredos produzidos, movidos pelo `task down:purge`; limpeza manual | `task down:purge` |
 | `~/.payin/ca/` | Chave e certificado da CA local | `task ca:init` (mkcert) |
 | `~/.payin/secrets/tofu-state-passphrase` | Frase da criptografia do estado local do OpenTofu ([ADR-0028](adr/0028-iac-com-opentofu-e-taskfile.md)) | `task secrets:init`. Definido na etapa F1.0 |
@@ -130,6 +145,7 @@ Caminhos de plataforma no OpenBao (spec `004-cluster-gitops`), lidos pelo Extern
 | `kv/platform/argocd/repo` | `username`, `password` | Deploy token de leitura do `gitops` para o Argo CD |
 | `kv/platform/argocd/oidc-client-secret` | `value` | Client `argocd` do Keycloak |
 | `kv/platform/gitlab-runner/token` | `value` | Token do runner da instância |
+| `kv/platform/registry`, `kv/dev/registry`, `kv/hml/registry` | `username`, `password` | Leitura do Container Registry: charts (Argo CD) e imagens (Secret `registry-payin`) |
 | `kv/platform/<client>/oidc-client-secret` | `value` | Demais clients OIDC do realm `corp` |
 
 Caminhos de dados por ambiente (spec `005-platform-data`), gerados pelo OpenTofu (`random_password`) e trocados com `task data:rotate`:

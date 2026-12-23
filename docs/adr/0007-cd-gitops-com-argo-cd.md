@@ -4,6 +4,8 @@
 - **Data:** 2026-12-20
 - **Relacionadas:** ADR-0008, ADR-0027
 
+> **Nota (2026-12-22):** o CI nunca escreve direto na `main` do `gitops`. Em dev, o pipeline abre o MR e faz o merge; em hml, só abre, e uma pessoa aceita (spec `007-golden-path-platform` do `payin-infra`).
+
 ## Contexto e problema
 
 É preciso definir como as versões chegam aos ambientes: o CI aplica direto no cluster (push) ou o cluster reconcilia a partir de um repositório declarativo (pull/GitOps).

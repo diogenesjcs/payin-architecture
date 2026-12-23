@@ -4,6 +4,8 @@
 - **Data:** 2026-12-20
 - **Relacionadas:** ADR-0006, ADR-0024
 
+> **Nota (2026-12-22):** a imagem base Java é a Eclipse Temurin JRE, não-root, a mesma build da estação ([ADR-0038](0038-distribuicao-do-jdk.md)); não há distroless com ela.
+
 ## Contexto e problema
 
 Os pipelines rodam em pods Kubernetes (ADR-0006). Construir imagens com Dockerfile exige daemon Docker privilegiado ou um builder sem daemon. A ferramenta sem daemon mais usada historicamente (Kaniko) teve o repositório original arquivado em 2025.

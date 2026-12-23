@@ -69,6 +69,11 @@ flowchart LR
 
 **Pronto quando:** um serviço novo vai do `git init` ao hml em < 30 min reutilizando só templates, chart base, lib e preset; o `spec-check` reprova um MR sem spec, com ambiguidade aberta ou com checklist não aprovado.
 
+| Bloco | Entrega | Depende do usuário |
+|---|---|---|
+| F3.1 ([#22](https://github.com/diogenesjcs/payin-architecture/issues/22)) | Runner de integração, templates de CI, chart `service-base` e preset (feature `007-golden-path-platform`) | — |
+| F3.2 ([#23](https://github.com/diogenesjcs/payin-architecture/issues/23)) | `kotlin-commons`, `task service:new` e `hello-kotlin` até o hml; fechamento da fase (feature `008-golden-path-service`) | Aprovar a criação dos cinco espelhos públicos no GitHub |
+
 ## F4 — Domínio pay-in
 **Repositórios:** `services/*`, `contracts/*` · ADRs 0015, 0016, 0020–0022, 0032, 0033
 
@@ -141,5 +146,6 @@ Estimativas para planejamento; valores reais medidos e registrados ao fim de cad
 | F1 | 2026-12-22 | 6,5 GiB (memória anônima dos cgroups): plano corporativo 3,6 GiB (GitLab 2,8), cluster 3,0 GiB (control-plane 1,7, workers 0,7 + 0,6) | ~12 GB no Docker (imagens 5,9 GB, volumes 6,2 GB) | Tudo do zero (`down:purge` → `up:corp`, `vault:init`, `tofu:apply`, `github:mirror`, `cluster:up`): 531 s. Só o cluster (`cluster:recreate`): 292 s. `task down && task up`: 133 s | [F1.1](https://github.com/diogenesjcs/payin-architecture/issues/6), [F1.2](https://github.com/diogenesjcs/payin-architecture/issues/18), [F1.3](https://github.com/diogenesjcs/payin-architecture/issues/19). Exige WSL 3.x (kernel 6.x, cgroup v2): no 2.2 o kindnet não aplica NetworkPolicy |
 | F2.1 | 2026-12-22 | 10,6 GiB: plano corporativo 3,5 GiB, cluster 7,1 GiB (control-plane 1,8, workers 3,2 + 2,2) com PostgreSQL, Kafka (1 + 3 nós), Apicurio e Valkey em dev e hml | ~26 GB no Docker (imagens 6,8 GB, volumes 13,8 GB, cache de build 5,3 GB) | Só o cluster (`cluster:recreate`): 718 s e 679 s. Correção (F2.2): a maior espera isolada não era o download de imagens, e sim o primeiro *checkpoint* do PostgreSQL (209 s), já corrigido | [F2.1](https://github.com/diogenesjcs/payin-architecture/issues/20). Parcial da F2; a medição da fase fecha na F2.2 |
 | F2.2 | 2026-12-22 | 12,2 GiB: plano corporativo 3,3 GiB, cluster 8,9 GiB (control-plane 2,1, workers 3,7 + 3,1), com SigNoz, ClickHouse e OTel Collector | ~34 GB no Docker (imagens 8,0 GB, volumes 19,8 GB, cache de build 5,9 GB) | Só o cluster (`cluster:recreate`): cerca de 770 s e 729 s. A subida do zero (`down:purge`) foi dispensada nesta fase | [F2.2](https://github.com/diogenesjcs/payin-architecture/issues/21). O WSL retém cache e aperta uma máquina de 32 GB durante a recriação |
+| F3 | 2026-12-22 | 14,1 GiB em repouso, com `hello-kotlin` em dev e hml; pico de 17,6 GiB com até 7 jobs de CI (medido com `free` no WSL, que conta mais que a memória anônima das linhas acima) | ~47 GB no Docker (imagens 8,1 GB, volumes 32,6 GB, cache de build 5,9 GB) | Não medida: os projetos novos ainda não têm espelho no GitHub, e o `down:purge` os apagaria | Serviço novo do `git init` ao hml em 613 s. [F3.1](https://github.com/diogenesjcs/payin-architecture/issues/22), [F3.2](https://github.com/diogenesjcs/payin-architecture/issues/23) |
 
 O perfil `full` excede os 24 GB do WSL se tudo rodar ao mesmo tempo: SonarQube e k6 rodam em janelas diferentes, e o hml só sobe quando for usado. **Gatilho:** se o uso medido no `core` passar de 20 GB, aplicar as alternativas leves registradas nas ADRs (k3d no lugar de kind; retenção menor no SigNoz).

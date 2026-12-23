@@ -6,6 +6,8 @@
 
 > **Nota (2026-12-21):** a distribuição do JDK é o Eclipse Temurin ([ADR-0038](0038-distribuicao-do-jdk.md)).
 
+> **Nota (2026-12-22):** o filtro de idempotência não entrou na `kotlin-commons` v0.1. Ele depende de onde a chave é guardada e vem com o event store (features 4.0 e 4.1).
+
 ## Contexto e problema
 
 O núcleo de pagamentos (orchestrator) concentra regras de negócio, máquina de estados, transações e integrações. É preciso definir framework, runtime e build para os serviços Kotlin, que são a maioria.
