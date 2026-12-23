@@ -25,7 +25,7 @@ DNS: `*.localtest.me` resolve para `127.0.0.1`, sem configuração local ([ADR-0
 | Endereço | Destino | Fase |
 |---|---|---|
 | `https://argocd.localtest.me` | Argo CD | F1 |
-| `https://signoz.localtest.me` | SigNoz | F2 |
+| `https://signoz.localtest.me` | SigNoz (login do Keycloak feito pelo Envoy Gateway) | F2 |
 | `https://insights.localtest.me` | Grafana (visão de negócio) | F4 |
 | `https://schemas.dev.localtest.me` | Apicurio Registry de `payin-dev` (interface e API `/apis`; login pelo Keycloak) | F2 |
 | `https://schemas.hml.localtest.me` | Apicurio Registry de `payin-hml` | F2 |
@@ -79,7 +79,18 @@ Regra do espelho: `payin-` seguido do último segmento do caminho, exceto quando
 | `payin-dev`, `payin-hml` | Serviços de cada ambiente ([ADR-0027](adr/0027-ambientes-branching-e-promocao.md)) | F1 |
 | `cnpg-system`, `strimzi-system`, `apicurio-system` | Operadores CloudNativePG, Strimzi e Apicurio Registry; os dois últimos vigiam só `payin-dev` e `payin-hml` | F2 |
 | `payin-dev`, `payin-hml` (dados) | `Cluster` `pg` (pooler `pg-pooler-rw`), `Kafka` `kafka`, `ApicurioRegistry3` `registry` e Valkey `valkey` de cada ambiente | F2 |
-| Observabilidade | Definidos no plano do bloco de telemetria | F2 |
+| `observability` | SigNoz, ClickHouse e OTel Collector: `otel-agent` (nós) e `otel-gateway` (entrada OTLP) | F2 |
+
+**Telemetria dos serviços** (spec `006-platform-telemetry`):
+
+| Item | Valor |
+|---|---|
+| Destino OTLP | `otel-gateway.observability.svc.cluster.local`, `4317` (gRPC) ou `4318` (HTTP) |
+| Logs | JSON na saída padrão, com `level`, `trace_id` e `span_id` |
+| Ambiente | `deployment.environment.name`, preenchido pelo coletor com o rótulo `payin.io/environment` do namespace |
+| Nome do serviço | `service.name`; se faltar, o coletor usa `app.kubernetes.io/name` |
+| Chamadas, erros e duração | `payin.spans.*`, calculadas antes da amostragem |
+| Painéis, regras e canais no SigNoz | Nome interno `payin-<nome>`; nome exibido `payin: <nome>`; mantidos em `telemetry/config/` do `gitops` |
 
 Rótulos obrigatórios em todo recurso: `app.kubernetes.io/name`, `app.kubernetes.io/part-of=payin`, `app.kubernetes.io/managed-by`. Nos serviços, também `payin.io/team` e `payin.io/environment`. O chart `service-base` aplica todos.
 
@@ -131,7 +142,16 @@ Caminhos de dados por ambiente (spec `005-platform-data`), gerados pelo OpenTofu
 | `kv/<amb>/apicurio/<conta>` | `client_id`, `client_secret` | Contas de serviço do Keycloak que escrevem no registry (`probe`: `payin-devs`; `platform`: regra global) |
 | `kv/<amb>/ca` | `ca.crt` | Parte pública da CA local, para pods que chamam o Keycloak |
 
-Usuários de teste do realm `corp` (`teste-dev`, `teste-oncall`, `teste-admin`, e-mails em `payin.test`) ficam em `config/corp-users.yaml` do `payin-infra`, sem senha.
+Caminhos de telemetria (spec `006-platform-telemetry`), também gerados pelo OpenTofu:
+
+| Caminho | Campos | Uso |
+|---|---|---|
+| `kv/platform/signoz/clickhouse` | `password` | Usuário `admin` do ClickHouse |
+| `kv/platform/signoz/clickhouse-operator` | `password` | Usuário do operador do ClickHouse |
+| `kv/platform/signoz/root` | `password` | Usuário root do SigNoz (exige símbolo) |
+| `kv/<amb>/otel/kafka` e `kv/platform/otel/kafka-<amb>` | `password` | Usuário `otel` do Kafka, só leitura de metadados; o mesmo valor nos dois lados |
+
+Usuários de teste do realm `corp` (`teste-dev`, `teste-oncall`, `teste-admin` e `teste-externo`, este sem grupo; e-mails em `payin.test`) ficam em `config/corp-users.yaml` do `payin-infra`, sem senha.
 
 Os repositórios têm `.env.example` com nomes e sem valores, e `.gitignore` com `.env`. O job de Gitleaks ([ADR-0024](adr/0024-qualidade-e-seguranca-no-pipeline.md)) bloqueia o MR que contiver um segredo.
 

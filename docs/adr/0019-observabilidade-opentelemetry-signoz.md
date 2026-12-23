@@ -6,6 +6,8 @@
 
 > **Nota (2026-12-20):** os **painéis de negócio** passam para o Grafana, lendo a projeção `business_metrics` ([ADR-0033](0033-visualizacao-de-negocio-em-tempo-real.md)). Os **alertas de negócio** continuam no SigNoz, a partir das métricas OTel. O restante desta ADR continua válido.
 
+> **Nota (2026-12-22):** ajustes feitos na implantação (spec `006-platform-telemetry` do `payin-infra`). O agrupamento saiu do processador `batch`, hoje obsoleto, e foi para o exportador. O enriquecimento `k8s.*` e a redação ficam no *gateway*. As métricas de chamadas são calculadas antes do *tail sampling*, porque as do SigNoz contam só o que foi amostrado. O login é feito no Envoy Gateway, e o SigNoz roda sem autenticação própria: todos os que entram são administradores.
+
 ## Contexto e problema
 
 É preciso observar traces, métricas e logs de forma correlacionada, com mapa de serviços e saúde da infraestrutura em tempo real, sem APMs comerciais. A instrumentação deve ser neutra em relação ao backend, para que o conhecimento sirva em qualquer empresa.
