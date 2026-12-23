@@ -4,7 +4,7 @@ Nomes, endereços e locais que vários repositórios precisam usar igual. Cada i
 
 ## 1. Endereços e portas
 
-DNS: `*.localtest.me` resolve para `127.0.0.1`, sem configuração local ([ADR-0010](adr/0010-tls-e-dns-locais.md)). A borda do host decide para qual plano cada endereço vai ([ADR-0037](adr/0037-borda-do-host.md)).
+DNS: `*.localtest.me` resolve para `127.0.0.1`, sem configuração local ([ADR-0010](adr/0010-tls-e-dns-locais.md)). A borda do host decide para qual plano cada endereço vai ([ADR-0037](adr/0037-borda-do-host.md)). Os certificados listam cada host, sem curinga em `*.localtest.me`: os dois planos respondem no mesmo IP, e o navegador misturaria as conexões. Endereço novo no cluster entra também no certificado `cluster-localtest-me` do `gitops`.
 
 ### Plano corporativo (compose, TLS terminado no Traefik)
 
